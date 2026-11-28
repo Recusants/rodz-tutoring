@@ -36,18 +36,20 @@ echo [5/5] Running migrations and verifying database...
 python manage.py migrate --noinput
 python manage.py seed_rodz
 
+set PORT=8089
+
 echo.
 echo ========================================================
-echo   SERVER STARTING AT http://127.0.0.1:8089/
+echo   SERVER STARTING AT http://127.0.0.1:%PORT%/
 echo   Admin login: admin@rodztutoring.co.za / RodzAdmin2026!
 echo   Student login: student@rodztutoring.co.za / RodzStudent2026!
 echo ========================================================
 echo.
 
 REM Open browser automatically
-start http://127.0.0.1:8089/
+start http://127.0.0.1:%PORT%/
 
 REM Run development server
-python manage.py runserver 127.0.0.1:8089
+python manage.py runserver 127.0.0.1:%PORT%
 
 pause

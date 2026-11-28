@@ -1077,7 +1077,8 @@ class SeedCommandTest(TestCase):
                 ]
                 first_counts = {cls.__name__: cls.objects.count() for cls in model_classes}
                 for name, count in first_counts.items():
-                    self.assertGreaterEqual(count, 10, f"Expected >= 10 records for {name}, got {count}")
+                    min_count = 6 if name == 'Curriculum' else 10
+                    self.assertGreaterEqual(count, min_count, f"Expected >= {min_count} records for {name}, got {count}")
 
                 # Verify singletons exist cleanly
                 self.assertEqual(AboutContent.objects.count(), 1)

@@ -24,6 +24,7 @@
         <a href="{{ site_contact.whatsapp_community_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Community</a>
       {% endif %}
       <a href="https://wa.me/{{ site_contact.whatsapp_number }}" target="_blank" rel="noopener"><i class="fa-solid fa-headset"></i> WhatsApp Support</a>
+      <a href="{{ site_contact.youtube_url|default:'https://www.youtube.com/@RODZTUTORING' }}" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i> YouTube</a>
       {% if site_contact.facebook_url %}
         <a href="{{ site_contact.facebook_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i> Facebook</a>
       {% endif %}
@@ -180,9 +181,6 @@
               <a href="{% url 'wallet:transfer_coins' %}" class="dropdown-item">
                 <i class="fa-solid fa-paper-plane dropdown-icon"></i> Transfer Coins
               </a>
-              <a href="{% url 'wallet:sell_coins' %}" class="dropdown-item">
-                <i class="fa-solid fa-money-bill-transfer dropdown-icon"></i> Cash Out / Sell Coins
-              </a>
               <a href="{% url 'wallet:admin_credit_panel' %}" class="dropdown-item">
                 <i class="fa-solid fa-coins dropdown-icon"></i> Manual Coin Credits
               </a>
@@ -211,9 +209,6 @@
               </a>
               <a href="{% url 'wallet:transfer_coins' %}" class="dropdown-item">
                 <i class="fa-solid fa-paper-plane dropdown-icon"></i> Transfer Coins
-              </a>
-              <a href="{% url 'wallet:sell_coins' %}" class="dropdown-item">
-                <i class="fa-solid fa-money-bill-transfer dropdown-icon"></i> Cash Out / Sell Coins
               </a>
               <a href="{% url 'wallet:buy_coins' %}" class="dropdown-item" style="justify-content: space-between;">
                 <span style="display: flex; align-items: center; gap: 10px;">
@@ -246,9 +241,6 @@
               </a>
               <a href="{% url 'wallet:transfer_coins' %}" class="dropdown-item">
                 <i class="fa-solid fa-paper-plane dropdown-icon"></i> Transfer Coins
-              </a>
-              <a href="{% url 'wallet:sell_coins' %}" class="dropdown-item">
-                <i class="fa-solid fa-money-bill-transfer dropdown-icon"></i> Cash Out Coins
               </a>
               <a href="{% url 'wallet:buy_coins' %}" class="dropdown-item" style="justify-content: space-between;">
                 <span style="display: flex; align-items: center; gap: 10px;">
@@ -311,9 +303,12 @@
 
       <div>
         <h4>Curricula</h4>
-        <a href="{% url 'content_hub:catalog' %}?curriculum=CAPS">CAPS Programme</a>
-        <a href="{% url 'content_hub:catalog' %}?curriculum=IEB">IEB Excellence</a>
-        <a href="{% url 'content_hub:catalog' %}?curriculum=Cambridge">Cambridge IGCSE & A-Levels</a>
+        <a href="{% url 'content_hub:catalog' %}?curriculum=Caps">Caps</a>
+        <a href="{% url 'content_hub:catalog' %}?curriculum=IEB">IEB</a>
+        <a href="{% url 'content_hub:catalog' %}?curriculum=CAMBRIDGE+AS">CAMBRIDGE AS</a>
+        <a href="{% url 'content_hub:catalog' %}?curriculum=CAMBRIDGE+A">CAMBRIDGE A</a>
+        <a href="{% url 'content_hub:catalog' %}?curriculum=CAMBRIDGE+GCSE">CAMBRIDGE GCSE</a>
+        <a href="{% url 'content_hub:catalog' %}?curriculum=CAMBRIDGE+O">CAMBRIDGE O</a>
       </div>
 
       <div>
@@ -322,6 +317,15 @@
         <p><i class="fa-solid fa-envelope"></i> {{ site_contact.email_address }}</p>
         <p><i class="fa-solid fa-clock"></i> {{ site_contact.operating_hours }}</p>
         <p><i class="fa-solid fa-location-dot"></i> {{ site_contact.physical_address }}</p>
+        <div style="margin-top: 14px; display: flex; gap: 14px; font-size: 16px;">
+          {% if site_contact.whatsapp_community_url %}
+            <a href="{{ site_contact.whatsapp_community_url }}" target="_blank" rel="noopener" title="WhatsApp Community" style="color: #22c55e;"><i class="fa-brands fa-whatsapp"></i></a>
+          {% endif %}
+          <a href="{{ site_contact.youtube_url|default:'https://www.youtube.com/@RODZTUTORING' }}" target="_blank" rel="noopener" title="YouTube" style="color: #ef4444;"><i class="fa-brands fa-youtube"></i></a>
+          {% if site_contact.instagram_url %}
+            <a href="{{ site_contact.instagram_url }}" target="_blank" rel="noopener" title="Instagram" style="color: #e1306c;"><i class="fa-brands fa-instagram"></i></a>
+          {% endif %}
+        </div>
       </div>
     </div>
 

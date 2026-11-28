@@ -165,51 +165,68 @@ class Command(BaseCommand):
 
     def _seed_curricula(self):
         curricula_data = [
-            ("CAMBRIDGE", "Cambridge Assessment International Education (CIE)", "IGCSE, AS & A-Levels syllabus covering pure sciences and commercial subjects.", 1),
-            ("CAPS", "CAPS (Curriculum and Assessment Policy Statement)", "South African National Senior Certificate curriculum for Grades 7 to 12.", 2),
-            ("IEB", "IEB (Independent Examinations Board)", "South African independent schools curriculum with deep analytical problem solving.", 3),
-            ("CAMBRIDGE-IGCSE", "Cambridge IGCSE", "International General Certificate of Secondary Education (Grades 9-10).", 4),
-            ("CAMBRIDGE-AS", "Cambridge AS-Level", "Cambridge International Advanced Subsidiary Level (Grade 11).", 5),
-            ("CAMBRIDGE-A", "Cambridge A-Level", "Cambridge International Advanced Level (Grade 12).", 6),
-            ("CAMBRIDGE-O", "Cambridge O-Level", "Cambridge Ordinary Level international qualification.", 7),
-            ("IB-DP", "IB Diploma Programme", "International Baccalaureate Diploma Programme for senior secondary.", 8),
-            ("IB-MYP", "IB Middle Years Programme", "International Baccalaureate Middle Years Programme (Grades 7-10).", 9),
-            ("SACAI", "SACAI National Senior Certificate", "South African Comprehensive Assessment Institute NSC curriculum.", 10),
-            ("EDEXCEL", "Pearson Edexcel IGCSE", "Edexcel International GCSE STEM & commerce pathway.", 11),
-            ("ZIMSEC", "ZIMSEC O & A-Level", "Zimbabwe School Examinations Council O & A-Level syllabus.", 12),
+            ("Caps", "Caps", "South African National Senior Certificate curriculum for Grades 7 to 12.", 1),
+            ("IEB", "IEB", "South African Independent Examinations Board curriculum.", 2),
+            ("CAMBRIDGE AS", "CAMBRIDGE AS", "Cambridge International Advanced Subsidiary Level qualification.", 3),
+            ("CAMBRIDGE A", "CAMBRIDGE A", "Cambridge International Advanced Level qualification.", 4),
+            ("CAMBRIDGE GCSE", "CAMBRIDGE GCSE", "Cambridge International General Certificate of Secondary Education.", 5),
+            ("CAMBRIDGE O", "CAMBRIDGE O", "Cambridge Ordinary Level international qualification.", 6),
         ]
         result = {}
         for code, name, desc, order in curricula_data:
-            obj, _ = Curriculum.objects.get_or_create(
-                code=code,
-                defaults={"name": name, "description": desc, "order": order, "is_active": True},
+            obj, _ = Curriculum.objects.update_or_create(
+                name=name,
+                defaults={"code": code, "description": desc, "order": order, "is_active": True},
             )
             result[code] = obj
+            result[name] = obj
+
+        # Legacy aliases mapping so seed data references work seamlessly
+        result["CAPS"] = result["Caps"]
+        result["CAMBRIDGE-AS"] = result["CAMBRIDGE AS"]
+        result["CAMBRIDGE-A"] = result["CAMBRIDGE A"]
+        result["CAMBRIDGE-IGCSE"] = result["CAMBRIDGE GCSE"]
+        result["CAMBRIDGE-GCSE"] = result["CAMBRIDGE GCSE"]
+        result["CAMBRIDGE-O"] = result["CAMBRIDGE O"]
+        result["CAMBRIDGE"] = result["CAMBRIDGE GCSE"]
+
+        # Deactivate any non-standard curricula
+        Curriculum.objects.exclude(name__in=[c[1] for c in curricula_data]).update(is_active=False)
+
         return result
 
     def _seed_subjects(self):
         subjects_data = [
-            ("pure-mathematics", "Pure Mathematics", "√x", "Algebra, calculus, trigonometry, analytical & Euclidean geometry.", 1),
-            ("maths-literacy", "Maths Literacy", "x+y", "Finance, measurement, maps, plans, and practical data handling.", 2),
-            ("physical-sciences", "Physical Sciences", "⚛", "Mechanics, waves, electricity, magnetism, and chemical change.", 3),
-            ("accounting", "Accounting", "▣", "Financial statements, cash flows, reconciliations, and cost accounting.", 4),
-            ("economics", "Economics", "↗", "Microeconomics, macroeconomics, inflation, and trade policy.", 5),
-            ("business-studies", "Business Studies", "▱", "Business environments, ventures, management, and ethics.", 6),
-            ("cambridge-curriculum", "Cambridge O & A-Levels", "🎓", "Combined Cambridge international exam prep across core subjects.", 7),
-            ("chemistry", "Chemistry", "⚗", "Stoichiometry, organic chemistry, equilibrium, and electrochemistry.", 8),
-            ("physics", "Physics", "⚡", "Kinematics, dynamics, fields, nuclear & quantum physics.", 9),
-            ("life-sciences", "Life Sciences", "🧬", "Genetics, cellular respiration, evolution, and human physiology.", 10),
-            ("english-hl", "English Home Language", "✍", "Literature essays, comprehension, grammar, and visual literacy.", 11),
-            ("information-technology", "Information Technology", "💻", "Algorithms, OOP, SQL databases, and systems architecture.", 12),
-            ("cat", "Computer Applications Tech", "⌨", "Spreadsheets, word processing, databases, and HTML.", 13),
-            ("geography", "Geography", "🌍", "Climatology, geomorphology, settlement, and GIS mapwork.", 14),
+            ("pure-mathematics", "Pure Mathematics", "√x", "Algebra, calculus, trigonometry, analytical & Euclidean geometry.", 1, "Grades 10–12"),
+            ("maths-literacy", "Maths Literacy", "x+y", "Finance, measurement, maps, plans, and practical data handling.", 2, "Grades 10–12"),
+            ("physical-sciences", "Physical Sciences", "⚛", "Mechanics, waves, electricity, magnetism, and chemical change.", 3, "Grades 10–12"),
+            ("accounting", "Accounting", "▣", "Financial statements, cash flows, reconciliations, and cost accounting.", 4, "Grades 10–12"),
+            ("economics", "Economics", "↗", "Microeconomics, macroeconomics, inflation, and trade policy.", 5, "Grades 10–12"),
+            ("business-studies", "Business Studies", "▱", "Business environments, ventures, management, and ethics.", 6, "Grades 10–12"),
+            ("ems", "EMS", "📊", "Economic & Management Sciences: financial literacy, the economy, and entrepreneurship.", 7, "Grades 7–9"),
+            ("computers", "Computers", "💻", "Computer applications, software skills, data processing, and digital literacy.", 8, "Grades 10–12"),
+            ("chemistry", "Chemistry", "⚗", "Stoichiometry, organic chemistry, equilibrium, and electrochemistry.", 9, "Grades 10–12"),
+            ("physics", "Physics", "⚡", "Kinematics, dynamics, fields, nuclear & quantum physics.", 10, "Grades 10–12"),
+            ("life-sciences", "Life Sciences", "🧬", "Genetics, cellular respiration, evolution, and human physiology.", 11, "Grades 10–12"),
+            ("english-hl", "English Home Language", "✍", "Literature essays, comprehension, grammar, and visual literacy.", 12, "Grades 10–12"),
+            ("information-technology", "Information Technology", "💻", "Algorithms, OOP, SQL databases, and systems architecture.", 13, "Grades 10–12"),
+            ("cat", "Computer Applications Tech", "⌨", "Spreadsheets, word processing, databases, and HTML.", 14, "Grades 10–12"),
+            ("geography", "Geography", "🌍", "Climatology, geomorphology, settlement, and GIS mapwork.", 15, "Grades 10–12"),
+            ("cambridge-curriculum", "Cambridge O & A-Levels", "🎓", "Combined Cambridge international exam prep across core subjects.", 16, "Grades 10–12"),
         ]
         result = {}
-        for slug, name, icon, desc, order in subjects_data:
-            obj, _ = Subject.objects.get_or_create(
+        for slug, name, icon, desc, order, grade_range in subjects_data:
+            obj, created = Subject.objects.get_or_create(
                 slug=slug,
-                defaults={"name": name, "icon_symbol": icon, "description": desc, "order": order},
+                defaults={"name": name, "icon_symbol": icon, "description": desc, "order": order, "grade_range": grade_range},
             )
+            if not created:
+                obj.name = name
+                obj.icon_symbol = icon
+                obj.description = desc
+                obj.order = order
+                obj.grade_range = grade_range
+                obj.save()
             result[slug] = obj
         return result
 

@@ -67,13 +67,16 @@
         <select name="curriculum" class="form-input">
           <option value="">All Curricula</option>
           {% for cur in curricula %}
-            <option value="{{ cur.code }}" {% if selected_curriculum == cur.code or selected_curriculum == cur.name %}selected{% endif %}>
-              {{ cur.code }} ({{ cur.name|truncatechars:22 }})
+            <option value="{{ cur.name }}" {% if selected_curriculum == cur.name or selected_curriculum == cur.code %}selected{% endif %}>
+              {{ cur.name }}
             </option>
           {% empty %}
-            <option value="CAPS" {% if selected_curriculum == 'CAPS' %}selected{% endif %}>CAPS</option>
+            <option value="Caps" {% if selected_curriculum == 'Caps' or selected_curriculum == 'CAPS' %}selected{% endif %}>Caps</option>
             <option value="IEB" {% if selected_curriculum == 'IEB' %}selected{% endif %}>IEB</option>
-            <option value="Cambridge" {% if selected_curriculum == 'Cambridge' %}selected{% endif %}>Cambridge</option>
+            <option value="CAMBRIDGE AS" {% if selected_curriculum == 'CAMBRIDGE AS' or selected_curriculum == 'CAMBRIDGE-AS' %}selected{% endif %}>CAMBRIDGE AS</option>
+            <option value="CAMBRIDGE A" {% if selected_curriculum == 'CAMBRIDGE A' or selected_curriculum == 'CAMBRIDGE-A' %}selected{% endif %}>CAMBRIDGE A</option>
+            <option value="CAMBRIDGE GCSE" {% if selected_curriculum == 'CAMBRIDGE GCSE' or selected_curriculum == 'CAMBRIDGE-IGCSE' or selected_curriculum == 'Cambridge' %}selected{% endif %}>CAMBRIDGE GCSE</option>
+            <option value="CAMBRIDGE O" {% if selected_curriculum == 'CAMBRIDGE O' or selected_curriculum == 'CAMBRIDGE-O' %}selected{% endif %}>CAMBRIDGE O</option>
           {% endfor %}
         </select>
       </div>

@@ -3,7 +3,33 @@ from django.contrib.auth import authenticate
 from .models import CustomUser
 
 
+class CurriculumChoiceField(forms.ChoiceField):
+    def to_python(self, value):
+        val = super().to_python(value)
+        if val:
+            mapping = {
+                'caps': 'Caps',
+                'caps & ieb': 'Caps',
+                'ieb': 'IEB',
+                'cambridge as': 'CAMBRIDGE AS',
+                'cambridge a': 'CAMBRIDGE A',
+                'cambridge gcse': 'CAMBRIDGE GCSE',
+                'cambridge igcse': 'CAMBRIDGE GCSE',
+                'cambridge o': 'CAMBRIDGE O',
+                'cambridge': 'CAMBRIDGE GCSE',
+                'combined': 'Caps',
+            }
+            return mapping.get(str(val).strip().lower(), val)
+        return val
+
+
 class RegistrationForm(forms.ModelForm):
+    curriculum = CurriculumChoiceField(
+        choices=CustomUser.CURRICULUM_CHOICES,
+        initial='Caps',
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-input'})
+    )
     password = forms.CharField(widget=forms.PasswordInput(attrs={
         'class': 'form-input', 'placeholder': 'Create a secure password'
     }))
@@ -138,6 +164,13 @@ class LoginForm(forms.Form):
 
 
 class UserProfileForm(forms.ModelForm):
+    curriculum = CurriculumChoiceField(
+        choices=CustomUser.CURRICULUM_CHOICES,
+        initial='Caps',
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-input'})
+    )
+
     class Meta:
         model = CustomUser
         fields = ['full_name', 'phone_number', 'grade', 'curriculum']
@@ -230,6 +263,12 @@ from content_hub.models import ContentItem
 
 
 class AdminUserEditForm(forms.ModelForm):
+    curriculum = CurriculumChoiceField(
+        choices=CustomUser.CURRICULUM_CHOICES,
+        initial='Caps',
+        required=False,
+        widget=forms.Select(attrs={'class': 'form-input'})
+    )
     tutor_status = forms.ChoiceField(
         choices=CustomUser.TUTOR_STATUS_CHOICES,
         required=False,

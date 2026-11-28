@@ -23,10 +23,6 @@
       <div class="trust-item"><span class="icon"><i class="fa-solid fa-shield-halved"></i></span><div><b>Protected</b><small>Content</small></div></div>
     </div>
   </div>
-
-  <div class="hero-art">
-    <img src="{% static 'assets/hero-student.png' %}" alt="Student studying with Rodz Tutoring">
-  </div>
 </section>
 
 <!-- Stats Banner -->
@@ -51,13 +47,17 @@
       <a href="{% url 'content_hub:catalog' %}?subject={{ subject.slug }}" class="subject-card">
         <span class="symbol">{{ subject.icon_symbol }}</span>
         <h3>{{ subject.name }}</h3>
-        <small>Grades 7 – 12</small>
+        <small>{{ subject.grade_range|default:"Grades 10–12" }}</small>
       </a>
     {% empty %}
-      <div class="subject-card"><span class="symbol">√x</span><h3>Pure Mathematics</h3><small>Grades 7–12</small></div>
+      <div class="subject-card"><span class="symbol">√x</span><h3>Pure Mathematics</h3><small>Grades 10–12</small></div>
+      <div class="subject-card"><span class="symbol">x+y</span><h3>Maths Literacy</h3><small>Grades 10–12</small></div>
       <div class="subject-card"><span class="symbol">⚛</span><h3>Physical Sciences</h3><small>Grades 10–12</small></div>
       <div class="subject-card"><span class="symbol">▣</span><h3>Accounting</h3><small>Grades 10–12</small></div>
       <div class="subject-card"><span class="symbol">↗</span><h3>Economics</h3><small>Grades 10–12</small></div>
+      <div class="subject-card"><span class="symbol">▱</span><h3>Business Studies</h3><small>Grades 10–12</small></div>
+      <div class="subject-card"><span class="symbol">📊</span><h3>EMS</h3><small>Grades 7–9</small></div>
+      <div class="subject-card"><span class="symbol">💻</span><h3>Computers</h3><small>Grades 10–12</small></div>
     {% endfor %}
   </div>
 </section>
@@ -137,7 +137,7 @@
       <p>Get study tips, free revision guides, announcements, and peer motivation directly on your phone.</p>
     </div>
     <div>
-      <a href="https://wa.me/{{ WHATSAPP_PHONE }}?text=Hi%20Rodz%20Tutoring!%20Please%20add%20me%20to%20the%20community." 
+      <a href="{{ site_contact.whatsapp_community_url|default:'https://whatsapp.com/channel/0029Vb9CGJCIN9iuZUiiUT3g' }}" 
          class="btn whatsapp" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 8px;">
         <i class="fa-brands fa-whatsapp" style="font-size: 20px;"></i> JOIN COMMUNITY &rarr;
       </a>

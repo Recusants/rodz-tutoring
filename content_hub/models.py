@@ -31,6 +31,11 @@ class Subject(models.Model):
     icon_symbol = models.CharField(max_length=20, default='▤', help_text="Symbol or icon e.g. √x, ⚛, ▣")
     description = models.TextField(blank=True)
     order = models.PositiveIntegerField(default=0)
+    grade_range = models.CharField(
+        max_length=40, 
+        default='Grades 10–12', 
+        help_text="Target grades e.g. 'Grades 10–12', 'Grades 7–9'"
+    )
 
     class Meta:
         ordering = ['order', 'name']
@@ -71,10 +76,19 @@ class ContentItem(models.Model):
         ('All Grades', 'All Grades (General)'),
     ]
 
+    CURRICULUM_CHOICES = [
+        ('Caps', 'Caps'),
+        ('IEB', 'IEB'),
+        ('CAMBRIDGE AS', 'CAMBRIDGE AS'),
+        ('CAMBRIDGE A', 'CAMBRIDGE A'),
+        ('CAMBRIDGE GCSE', 'CAMBRIDGE GCSE'),
+        ('CAMBRIDGE O', 'CAMBRIDGE O'),
+    ]
+
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=270, unique=True, blank=True)
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='content_items')
-    curriculum = models.CharField(max_length=80, default='CAPS & IEB', help_text="Curriculum programme e.g. Cambridge, CAPS, IEB, IB, etc.")
+    curriculum = models.CharField(max_length=80, choices=CURRICULUM_CHOICES, default='Caps', help_text="Curriculum programme e.g. Caps, IEB, CAMBRIDGE AS, etc.")
     curriculum_ref = models.ForeignKey(Curriculum, on_delete=models.SET_NULL, null=True, blank=True, related_name='content_items')
     grade = models.CharField(max_length=30, choices=GRADE_CHOICES, default='Grade 12')
     content_type = models.CharField(max_length=15, choices=TYPE_CHOICES, default='PDF')
@@ -122,6 +136,19 @@ class ContentItem(models.Model):
         ordering = ['-created_at']
 
     def save(self, *args, **kwargs):
+        if self.curriculum:
+            mapping = {
+                'caps': 'Caps',
+                'caps & ieb': 'Caps',
+                'ieb': 'IEB',
+                'cambridge as': 'CAMBRIDGE AS',
+                'cambridge a': 'CAMBRIDGE A',
+                'cambridge gcse': 'CAMBRIDGE GCSE',
+                'cambridge igcse': 'CAMBRIDGE GCSE',
+                'cambridge o': 'CAMBRIDGE O',
+                'cambridge': 'CAMBRIDGE GCSE',
+            }
+            self.curriculum = mapping.get(self.curriculum.strip().lower(), self.curriculum)
         if not self.slug:
             base_slug = slugify(f"{self.grade}-{self.subject.name}-{self.title}")[:250]
             self.slug = base_slug
@@ -221,7 +248,7 @@ class Course(models.Model):
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=270, unique=True, blank=True)
     subject = models.ForeignKey(Subject, on_delete=models.CASCADE, related_name='courses')
-    curriculum = models.CharField(max_length=80, default='CAPS & IEB', help_text="Curriculum programme e.g. Cambridge, CAPS, IEB, IB")
+    curriculum = models.CharField(max_length=80, choices=ContentItem.CURRICULUM_CHOICES, default='Caps', help_text="Curriculum programme e.g. Caps, IEB, CAMBRIDGE AS, etc.")
     curriculum_ref = models.ForeignKey(Curriculum, on_delete=models.SET_NULL, null=True, blank=True, related_name='courses')
     grade = models.CharField(max_length=30, choices=ContentItem.GRADE_CHOICES, default='Grade 12')
     description = models.TextField(blank=True, help_text="What will students master in this course bundle?")
@@ -269,6 +296,19 @@ class Course(models.Model):
         ordering = ['-created_at']
 
     def save(self, *args, **kwargs):
+        if self.curriculum:
+            mapping = {
+                'caps': 'Caps',
+                'caps & ieb': 'Caps',
+                'ieb': 'IEB',
+                'cambridge as': 'CAMBRIDGE AS',
+                'cambridge a': 'CAMBRIDGE A',
+                'cambridge gcse': 'CAMBRIDGE GCSE',
+                'cambridge igcse': 'CAMBRIDGE GCSE',
+                'cambridge o': 'CAMBRIDGE O',
+                'cambridge': 'CAMBRIDGE GCSE',
+            }
+            self.curriculum = mapping.get(self.curriculum.strip().lower(), self.curriculum)
         if not self.slug:
             base_slug = slugify(f"course-{self.grade}-{self.subject.name}-{self.title}")[:250]
             self.slug = base_slug
@@ -510,14 +550,22 @@ class ContactInfo(models.Model):
     support_email = models.EmailField(default='support@rodztutoring.co.za', help_text="Technical & student support email")
     physical_address = models.CharField(max_length=255, default='Johannesburg, South Africa & Worldwide Online')
     operating_hours = models.CharField(max_length=120, default='Mon – Sun: 07:00 – 21:00')
-    whatsapp_community_url = models.URLField(blank=True, default='https://chat.whatsapp.com/sample', help_text="Invite link to free student WhatsApp community")
+    whatsapp_community_url = models.URLField(
+        blank=True, 
+        default='https://whatsapp.com/channel/0029Vb9CGJCIN9iuZUiiUT3g', 
+        help_text="Invite link to free student WhatsApp community"
+    )
     contact_notice = models.TextField(
         default="Our academic advisory team responds within 15 minutes during operating hours. WhatsApp inquiries receive priority same-day response.",
         blank=True
     )
     facebook_url = models.URLField(blank=True, default='https://facebook.com')
-    instagram_url = models.URLField(blank=True, default='https://instagram.com')
+    instagram_url = models.URLField(
+        blank=True, 
+        default='https://www.instagram.com/rodztutoring?hvrq=MXM4bDdobDVzcnRm'
+    )
     linkedin_url = models.URLField(blank=True, default='https://linkedin.com')
+    youtube_url = models.URLField(blank=True, default='https://www.youtube.com/@RODZTUTORING')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

@@ -89,6 +89,24 @@ class WalletTestCase(TestCase):
         wallet = StudentWallet.objects.get(user=self.user)
         self.assertEqual(wallet.coins, 120)
 
+    def test_proof_of_payment_is_mandatory(self):
+        bundle = CoinBundle.objects.create(name="Standard Pack Mandatory", coins=120, price_zar=110.00, order=1)
+        pm = PaymentMethod.objects.create(title="FNB Bank Mandatory", account_number="62891234567", order=1)
+
+        self.client.login(email='walletuser@example.com', password='Password123!')
+        
+        # Submitting with only reference number and NO proof of payment must fail
+        response = self.client.post(reverse('wallet:buy_coins'), {
+            'bundle': bundle.id,
+            'payment_method': pm.id,
+            'reference_number': 'REF-NO-POP-12345',
+            'student_notes': 'I only provided ref number',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(CoinPaymentRequest.objects.filter(reference_number='REF-NO-POP-12345').exists())
+        form = response.context['form']
+        self.assertTrue('proof_of_payment' in form.errors)
+
     def test_content_unlock_retention(self):
         from content_hub.models import ContentItem, Subject
         from wallet.models import ContentUnlock

@@ -13,7 +13,31 @@ COVER_CHOICES = [
 ]
 
 
+class CurriculumChoiceField(forms.ChoiceField):
+    def to_python(self, value):
+        val = super().to_python(value)
+        if val:
+            mapping = {
+                'caps': 'Caps',
+                'caps & ieb': 'Caps',
+                'ieb': 'IEB',
+                'cambridge as': 'CAMBRIDGE AS',
+                'cambridge a': 'CAMBRIDGE A',
+                'cambridge gcse': 'CAMBRIDGE GCSE',
+                'cambridge igcse': 'CAMBRIDGE GCSE',
+                'cambridge o': 'CAMBRIDGE O',
+                'cambridge': 'CAMBRIDGE GCSE',
+            }
+            return mapping.get(str(val).strip().lower(), val)
+        return val
+
+
 class TutorCourseCreateForm(forms.ModelForm):
+    curriculum = CurriculumChoiceField(
+        choices=ContentItem.CURRICULUM_CHOICES,
+        initial='Caps',
+        widget=forms.Select(attrs={'class': 'form-input'})
+    )
     cover_svg_name = forms.ChoiceField(
         choices=COVER_CHOICES,
         initial='caps-g12-maths.svg',
@@ -58,6 +82,11 @@ class TutorCourseCreateForm(forms.ModelForm):
 
 
 class ContentItemUploadForm(forms.ModelForm):
+    curriculum = CurriculumChoiceField(
+        choices=ContentItem.CURRICULUM_CHOICES,
+        initial='Caps',
+        widget=forms.Select(attrs={'class': 'form-input'})
+    )
     cover_svg_name = forms.ChoiceField(
         choices=COVER_CHOICES,
         initial='caps-g12-maths.svg',
@@ -177,6 +206,7 @@ class ContactInfoForm(forms.ModelForm):
             'facebook_url',
             'instagram_url',
             'linkedin_url',
+            'youtube_url',
         ]
         widgets = {
             'phone_number': forms.TextInput(attrs={'class': 'form-input'}),
@@ -185,11 +215,12 @@ class ContactInfoForm(forms.ModelForm):
             'support_email': forms.EmailInput(attrs={'class': 'form-input'}),
             'physical_address': forms.TextInput(attrs={'class': 'form-input'}),
             'operating_hours': forms.TextInput(attrs={'class': 'form-input'}),
-            'whatsapp_community_url': forms.URLInput(attrs={'class': 'form-input'}),
+            'whatsapp_community_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://whatsapp.com/channel/0029Vb9CGJCIN9iuZUiiUT3g'}),
             'contact_notice': forms.Textarea(attrs={'class': 'form-input', 'rows': 3}),
             'facebook_url': forms.URLInput(attrs={'class': 'form-input'}),
-            'instagram_url': forms.URLInput(attrs={'class': 'form-input'}),
+            'instagram_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://www.instagram.com/rodztutoring?hvrq=MXM4bDdobDVzcnRm'}),
             'linkedin_url': forms.URLInput(attrs={'class': 'form-input'}),
+            'youtube_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://www.youtube.com/@RODZTUTORING'}),
         }
 
 

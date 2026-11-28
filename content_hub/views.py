@@ -251,11 +251,40 @@ def catalog_view(request):
     if query:
         items = items.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(subject__name__icontains=query))
     if curriculum:
-        items = items.filter(
-            Q(curriculum__icontains=curriculum) | 
-            Q(curriculum_ref__code__iexact=curriculum) | 
-            Q(curriculum_ref__name__icontains=curriculum)
+        c_clean = curriculum.strip()
+        curr_q = (
+            Q(curriculum__icontains=c_clean) | 
+            Q(curriculum_ref__code__iexact=c_clean) | 
+            Q(curriculum_ref__name__icontains=c_clean)
         )
+        c_lower = c_clean.lower()
+        if 'gcse' in c_lower or 'igcse' in c_lower:
+            curr_q |= (
+                Q(curriculum__icontains='igcse') |
+                Q(curriculum__icontains='gcse') |
+                Q(curriculum_ref__code__iexact='CAMBRIDGE-IGCSE') |
+                Q(curriculum_ref__code__iexact='CAMBRIDGE-GCSE') |
+                Q(curriculum_ref__name__icontains='IGCSE')
+            )
+        elif 'as' in c_lower.split():
+            curr_q |= (
+                Q(curriculum_ref__code__iexact='CAMBRIDGE-AS') |
+                Q(curriculum_ref__name__icontains='AS-Level') |
+                Q(curriculum_ref__name__icontains='AS Level')
+            )
+        elif 'a' in c_lower.split():
+            curr_q |= (
+                Q(curriculum_ref__code__iexact='CAMBRIDGE-A') |
+                Q(curriculum_ref__name__icontains='A-Level') |
+                Q(curriculum_ref__name__icontains='A Level')
+            )
+        elif 'o' in c_lower.split():
+            curr_q |= (
+                Q(curriculum_ref__code__iexact='CAMBRIDGE-O') |
+                Q(curriculum_ref__name__icontains='O-Level') |
+                Q(curriculum_ref__name__icontains='O Level')
+            )
+        items = items.filter(curr_q)
     if grade:
         items = items.filter(grade=grade)
     if subject_slug:
@@ -300,7 +329,7 @@ def catalog_view(request):
     if query:
         courses = courses.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(subject__name__icontains=query))
     if curriculum:
-        courses = courses.filter(Q(curriculum__icontains=curriculum) | Q(curriculum_ref__code__iexact=curriculum))
+        courses = courses.filter(curr_q)
     if grade:
         courses = courses.filter(grade=grade)
     if subject_slug:

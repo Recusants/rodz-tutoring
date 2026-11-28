@@ -44,10 +44,12 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     ]
 
     CURRICULUM_CHOICES = [
-        ('CAPS', 'CAPS'),
+        ('Caps', 'Caps'),
         ('IEB', 'IEB'),
-        ('Cambridge', 'Cambridge'),
-        ('Combined', 'Combined / Other'),
+        ('CAMBRIDGE AS', 'CAMBRIDGE AS'),
+        ('CAMBRIDGE A', 'CAMBRIDGE A'),
+        ('CAMBRIDGE GCSE', 'CAMBRIDGE GCSE'),
+        ('CAMBRIDGE O', 'CAMBRIDGE O'),
     ]
 
     TUTOR_STATUS_CHOICES = [
@@ -61,7 +63,7 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     full_name = models.CharField(max_length=200, blank=True)
     phone_number = models.CharField(max_length=30, blank=True, help_text="WhatsApp contact number")
     grade = models.CharField(max_length=20, choices=GRADE_CHOICES, default='Grade 12', blank=True)
-    curriculum = models.CharField(max_length=20, choices=CURRICULUM_CHOICES, default='CAPS', blank=True)
+    curriculum = models.CharField(max_length=50, choices=CURRICULUM_CHOICES, default='Caps', blank=True)
 
     # Roles - can be single or any combination!
     is_student = models.BooleanField(default=True, help_text="Designates whether the user has student access")
@@ -85,6 +87,23 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
+
+    def save(self, *args, **kwargs):
+        if self.curriculum:
+            mapping = {
+                'caps': 'Caps',
+                'caps & ieb': 'Caps',
+                'ieb': 'IEB',
+                'cambridge as': 'CAMBRIDGE AS',
+                'cambridge a': 'CAMBRIDGE A',
+                'cambridge gcse': 'CAMBRIDGE GCSE',
+                'cambridge igcse': 'CAMBRIDGE GCSE',
+                'cambridge o': 'CAMBRIDGE O',
+                'cambridge': 'CAMBRIDGE GCSE',
+                'combined': 'Caps',
+            }
+            self.curriculum = mapping.get(self.curriculum.strip().lower(), self.curriculum)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.email} ({self.full_name or 'No Name'})"

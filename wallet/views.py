@@ -55,7 +55,7 @@ def buy_coins_view(request):
             )
             return redirect('wallet:buy_coins')
         else:
-            messages.error(request, "Please correct the errors in the activation form below.")
+            messages.error(request, "Please correct the errors below. Note that uploading Proof of Payment (POP) is mandatory; a reference number alone is not sufficient.")
     else:
         form = CoinPaymentActivationForm(initial={'bundle': initial_bundle} if initial_bundle else None)
 

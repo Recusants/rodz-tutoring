@@ -47,9 +47,16 @@
         <p style="font-size: 13px; color: #166534; margin: 0 0 14px;">
           Chat directly with our head of academics regarding tutors, past paper packs, or coin activation.
         </p>
-        <a href="https://wa.me/{{ contact.whatsapp_number }}?text=Hello%20Rodz%20Tutoring!%20I%20have%20an%20inquiry%20regarding%20my%20studies." target="_blank" rel="noopener" class="btn primary small" style="background: #16a34a; border-color: #16a34a; display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-brands fa-whatsapp"></i> OPEN WHATSAPP CHAT &rarr;
-        </a>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <a href="https://wa.me/{{ contact.whatsapp_number }}?text=Hello%20Rodz%20Tutoring!%20I%20have%20an%20inquiry%20regarding%20my%20studies." target="_blank" rel="noopener" class="btn primary small" style="background: #16a34a; border-color: #16a34a; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-brands fa-whatsapp"></i> OPEN WHATSAPP CHAT &rarr;
+          </a>
+          {% if contact.whatsapp_community_url %}
+            <a href="{{ contact.whatsapp_community_url }}" target="_blank" rel="noopener" class="btn outline small" style="border-color: #16a34a; color: #166534; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-users"></i> JOIN COMMUNITY &rarr;
+            </a>
+          {% endif %}
+        </div>
       </div>
 
       <!-- Phone & Email Grid -->
