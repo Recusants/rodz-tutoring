@@ -189,6 +189,10 @@ jobs:
             DOCKER_REGISTRY="$DOCKER_USER" docker compose pull web
 
             echo "[3/4] Recreating and updating application container..."
+            # Prevent Docker daemon name conflict errors from interrupted recreations/renames
+            docker rm -f 0c3596853c3f51ed4457e2e7bd5be0d28544aaa23aba5b39028993a1504fa2cb 2>/dev/null || true
+            docker ps -a --filter "name=rodz_production_app" -q | xargs -r docker rm -f 2>/dev/null || true
+            DOCKER_REGISTRY="$DOCKER_USER" docker compose down --remove-orphans 2>/dev/null || true
             DOCKER_REGISTRY="$DOCKER_USER" docker compose up -d --remove-orphans web
 
             echo "[4/4] Pruning obsolete dangling images..."
