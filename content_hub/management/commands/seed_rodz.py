@@ -652,16 +652,10 @@ class Command(BaseCommand):
 
     def _seed_coin_bundles(self):
         bundles_data = [
-            ("Starter Pack", 60, Decimal("60.00"), "STARTER", "Ideal for quick revision and single quiz assessments", 1),
-            ("Most Popular Pack", 130, Decimal("110.00"), "🔥 MOST POPULAR", "Extra +20 bonus value for full exam revision", 2),
-            ("Term Scholar Pack", 280, Decimal("220.00"), "⭐ BEST VALUE", "Extra bonus coins included for multi-subject prep", 3),
-            ("Mastery Year Pack", 580, Decimal("420.00"), "🏆 PRO SCHOLAR", "Full academic year bundle across past papers & videos", 4),
-            ("Weekend Cram Pack", 90, Decimal("85.00"), "⚡ CRAM", "Focused weekend past-paper sprint pack", 5),
-            ("Exam Blitz Pack", 200, Decimal("165.00"), "🎯 EXAM BLITZ", "Unlock 4 full course packs before finals", 6),
-            ("Study Group Pack", 350, Decimal("275.00"), "👥 GROUP", "Extra coins suitable for peer sharing & study groups", 7),
-            ("Cambridge A-Level Pack", 450, Decimal("340.00"), "🎓 CAMBRIDGE", "Tailored for AS & A-Level intensive courses", 8),
-            ("Olympiad Prep Pack", 160, Decimal("135.00"), "🧠 OLYMPIAD", "Advanced problem-solving sets and worked memos", 9),
-            ("Holiday Bootcamp Pack", 750, Decimal("520.00"), "🚀 BOOTCAMP", "Maximum coin reserve with lowest per-coin rate", 10),
+            ("Starter", 60, Decimal("59.99"), "STARTER", "Ideal for quick revision and single quiz assessments", 1),
+            ("Scholar", 125, Decimal("119.99"), "🔥 MOST POPULAR", "Extra bonus value for comprehensive study pack access", 2),
+            ("Advanced", 280, Decimal("239.99"), "⭐ BEST VALUE", "Extended coin balance for multi-subject exam revision", 3),
+            ("Mastery", 500, Decimal("399.99"), "🏆 PRO SCHOLAR", "Maximum coin pack for full term & year-round resource access", 4),
         ]
         result = {}
         for name, coins, price, badge, desc, order in bundles_data:
@@ -684,13 +678,6 @@ class Command(BaseCommand):
             ("FNB Bank Transfer / EFT", "First National Bank (FNB)", "62891234567", "250655", "Business Cheque", 1, True),
             ("Capitec Pay / Instant EFT", "Capitec Bank", "1528994321", "470010", "Business Savings", 2, True),
             ("Standard Bank EFT", "Standard Bank", "00192837465", "051001", "Business Current", 3, True),
-            ("ABSA Bank Transfer", "ABSA Bank", "4091827364", "632005", "Cheque Account", 4, True),
-            ("Nedbank EFT", "Nedbank", "1188229933", "198765", "Current Account", 5, True),
-            ("TymeBank Immediate Pay", "TymeBank", "53001928371", "678910", "EveryDay Business", 6, True),
-            ("FNB eWallet / Send Money", "FNB eWallet", "+27 74 568 5212", "250655", "Mobile Wallet", 7, True),
-            ("Standard Bank Instant Money", "Standard Bank", "+27 74 568 5212", "051001", "Mobile Voucher", 8, True),
-            ("SnapScan Merchant QR", "SnapScan", "RODZ-TUTORING-QR", "000000", "QR Merchant", 9, True),
-            ("Zapper Merchant Pay", "Zapper", "ZAP-RODZ-2026", "000000", "QR Merchant", 10, False),
         ]
         result = {}
         for title, bank, acc, branch, acc_type, order, active in methods_data:
@@ -1314,13 +1301,13 @@ class Command(BaseCommand):
             ("RODZ-SEED-REQ-001", users["student"], bundle_list[1], method_list[0], "APPROVED", "Verified via FNB statement."),
             ("RODZ-SEED-REQ-002", users["student_g11"], bundle_list[2], method_list[1], "APPROVED", "Verified via Capitec Instant EFT."),
             ("RODZ-SEED-REQ-003", users["student_g10"], bundle_list[0], method_list[2], "APPROVED", "Standard Bank EFT cleared."),
-            ("RODZ-SEED-REQ-004", users["student_g9"], bundle_list[1], method_list[3], "APPROVED", "ABSA receipt matched."),
-            ("RODZ-SEED-REQ-005", users["student_g8"], bundle_list[4], method_list[4], "APPROVED", "Nedbank proof approved."),
-            ("RODZ-SEED-REQ-006", users["student_g7"], bundle_list[0], method_list[5], "APPROVED", "TymeBank instant deposit confirmed."),
+            ("RODZ-SEED-REQ-004", users["student_g9"], bundle_list[1], method_list[0], "APPROVED", "FNB receipt matched."),
+            ("RODZ-SEED-REQ-005", users["student_g8"], bundle_list[3], method_list[1], "APPROVED", "Capitec proof approved."),
+            ("RODZ-SEED-REQ-006", users["student_g7"], bundle_list[0], method_list[2], "APPROVED", "Standard Bank deposit confirmed."),
             ("RODZ-SEED-REQ-007", users["student"], bundle_list[3], method_list[0], "PENDING", ""),
-            ("RODZ-SEED-REQ-008", users["student_g11"], bundle_list[5], method_list[1], "PENDING", ""),
-            ("RODZ-SEED-REQ-009", users["pending1"], bundle_list[0], method_list[6], "PENDING", ""),
-            ("RODZ-SEED-REQ-010", users["student_g10"], bundle_list[6], method_list[8], "PENDING", ""),
+            ("RODZ-SEED-REQ-008", users["student_g11"], bundle_list[1], method_list[1], "PENDING", ""),
+            ("RODZ-SEED-REQ-009", users["pending1"], bundle_list[0], method_list[2], "PENDING", ""),
+            ("RODZ-SEED-REQ-010", users["student_g10"], bundle_list[2], method_list[0], "PENDING", ""),
             ("RODZ-SEED-REQ-011", users["rejected1"], bundle_list[0], method_list[0], "REJECTED", "Duplicate reference number submitted; please upload updated receipt."),
             ("RODZ-SEED-REQ-012", users["rejected2"], bundle_list[1], method_list[1], "REJECTED", "Deposit amount did not match selected bundle."),
         ]
@@ -1344,18 +1331,18 @@ class Command(BaseCommand):
                 },
             )
 
-        # 4. CoinPriceChangeLog (10 records)
+        # 4. CoinPriceChangeLog (10 records across the 4 bundles)
         price_logs_spec = [
-            (bundle_list[0], Decimal("55.00"), Decimal("60.00"), "Seed Q3 annual CPI tariff alignment (Starter Pack)"),
-            (bundle_list[1], Decimal("100.00"), Decimal("110.00"), "Seed Q3 bonus coin margin update (Most Popular)"),
-            (bundle_list[2], Decimal("200.00"), Decimal("220.00"), "Seed Q3 multi-subject bundle adjustment"),
-            (bundle_list[3], Decimal("400.00"), Decimal("420.00"), "Seed Q3 annual scholarship tier revision"),
-            (bundle_list[4], Decimal("80.00"), Decimal("85.00"), "Seed weekend cram pack update"),
-            (bundle_list[5], Decimal("150.00"), Decimal("165.00"), "Seed exam blitz pack seasonal calibration"),
-            (bundle_list[6], Decimal("260.00"), Decimal("275.00"), "Seed study group pack calibration"),
-            (bundle_list[7], Decimal("320.00"), Decimal("340.00"), "Seed Cambridge A-Level resource inclusion"),
-            (bundle_list[8], Decimal("125.00"), Decimal("135.00"), "Seed Olympiad coaching pack update"),
-            (bundle_list[9], Decimal("500.00"), Decimal("520.00"), "Seed Holiday bootcamp bundle review"),
+            (bundle_list[0], Decimal("50.00"), Decimal("59.99"), "Launch promotional discount expired (Starter)"),
+            (bundle_list[1], Decimal("110.00"), Decimal("119.99"), "Annual tariff calibration (Scholar)"),
+            (bundle_list[2], Decimal("220.00"), Decimal("239.99"), "Multi-subject resource expansion (Advanced)"),
+            (bundle_list[3], Decimal("380.00"), Decimal("399.99"), "Full academic year bundle revision (Mastery)"),
+            (bundle_list[0], Decimal("55.00"), Decimal("59.99"), "Mid-term pricing update (Starter)"),
+            (bundle_list[1], Decimal("115.00"), Decimal("119.99"), "Bonus coin allocation recalibration (Scholar)"),
+            (bundle_list[2], Decimal("230.00"), Decimal("239.99"), "Exam preparation season adjustment (Advanced)"),
+            (bundle_list[3], Decimal("390.00"), Decimal("399.99"), "Comprehensive syllabus alignment (Mastery)"),
+            (bundle_list[0], Decimal("52.00"), Decimal("59.99"), "Inflation alignment (Starter)"),
+            (bundle_list[1], Decimal("105.00"), Decimal("119.99"), "Quarterly coin rate review (Scholar)"),
         ]
         for bundle, old_p, new_p, reason in price_logs_spec:
             CoinPriceChangeLog.objects.get_or_create(

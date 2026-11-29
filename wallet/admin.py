@@ -10,7 +10,23 @@ from .models import (
 class PaymentMethodAdmin(admin.ModelAdmin):
     list_display = ('title', 'bank_name', 'account_number', 'account_holder', 'order', 'is_active')
     list_editable = ('order', 'is_active')
-    search_fields = ('title', 'bank_name', 'account_number')
+    list_filter = ('is_active', 'bank_name')
+    search_fields = ('title', 'bank_name', 'account_number', 'account_holder')
+    ordering = ('order', 'title')
+    fieldsets = (
+        ("Basic Information", {
+            "fields": ("title", "bank_name", "is_active", "order"),
+            "description": "Payment method title displayed to students and activation status."
+        }),
+        ("Account Details", {
+            "fields": ("account_holder", "account_number", "branch_code", "account_type"),
+            "description": "Bank account numbers and codes copied by students during checkout."
+        }),
+        ("Instructions & Notes", {
+            "fields": ("reference_instructions", "additional_notes"),
+            "description": "Payment reference advice and custom deposit guidelines."
+        }),
+    )
 
 
 @admin.register(CoinBundle)
