@@ -1114,6 +1114,59 @@ class SeedCommandTest(TestCase):
                     student_coins_before,
                 )
 
+    def test_seed_rodz_upgrades_legacy_curricula_without_integrity_error(self):
+        import tempfile
+        from io import StringIO
+        from django.core.management import call_command
+        from django.test import override_settings
+        from content_hub.models import Curriculum
+
+        legacy_caps = Curriculum.objects.create(
+            code='CAPS',
+            name='CAPS (Curriculum and Assessment Policy Statement)',
+            order=2,
+        )
+        legacy_ieb = Curriculum.objects.create(
+            code='IEB',
+            name='IEB (Independent Examinations Board)',
+            order=3,
+        )
+        legacy_cambridge = Curriculum.objects.create(
+            code='CAMBRIDGE',
+            name='Cambridge Assessment International Education (CIE)',
+            order=1,
+        )
+        subj = Subject.objects.create(name='Pure Mathematics', slug='legacy-pure-maths')
+        legacy_item = ContentItem.objects.create(
+            title='Legacy Item',
+            slug='legacy-item-check',
+            subject=subj,
+            curriculum='IEB',
+            curriculum_ref=legacy_ieb,
+            grade='Grade 12',
+            content_type='PDF',
+        )
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                call_command('seed_rodz', stdout=StringIO())
+                call_command('seed_rodz', stdout=StringIO())
+
+        legacy_caps.refresh_from_db()
+        legacy_ieb.refresh_from_db()
+        legacy_cambridge.refresh_from_db()
+        legacy_item.refresh_from_db()
+
+        self.assertEqual(legacy_caps.code, 'Caps')
+        self.assertEqual(legacy_caps.name, 'Caps')
+        self.assertTrue(legacy_caps.is_active)
+        self.assertEqual(legacy_ieb.code, 'IEB')
+        self.assertEqual(legacy_ieb.name, 'IEB')
+        self.assertTrue(legacy_ieb.is_active)
+        self.assertFalse(legacy_cambridge.is_active)
+        self.assertEqual(legacy_item.curriculum_ref, legacy_ieb)
+        self.assertEqual(legacy_item.subject.slug, 'pure-mathematics')
+
 
 
 

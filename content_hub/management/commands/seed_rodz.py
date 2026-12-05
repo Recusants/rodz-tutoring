@@ -174,10 +174,33 @@ class Command(BaseCommand):
         ]
         result = {}
         for code, name, desc, order in curricula_data:
-            obj, _ = Curriculum.objects.update_or_create(
-                name=name,
-                defaults={"code": code, "description": desc, "order": order, "is_active": True},
-            )
+            by_name = Curriculum.objects.filter(name__iexact=name).first()
+            by_code = Curriculum.objects.filter(code__iexact=code).first()
+
+            if by_name and by_code and by_name.pk != by_code.pk:
+                by_code.content_items.update(curriculum_ref=by_name)
+                by_code.courses.update(curriculum_ref=by_name)
+                by_code.delete()
+                obj = by_name
+            else:
+                obj = by_name or by_code
+
+            if obj is not None:
+                obj.code = code
+                obj.name = name
+                obj.description = desc
+                obj.order = order
+                obj.is_active = True
+                obj.save()
+            else:
+                obj = Curriculum.objects.create(
+                    code=code,
+                    name=name,
+                    description=desc,
+                    order=order,
+                    is_active=True,
+                )
+
             result[code] = obj
             result[name] = obj
 
@@ -216,17 +239,34 @@ class Command(BaseCommand):
         ]
         result = {}
         for slug, name, icon, desc, order, grade_range in subjects_data:
-            obj, created = Subject.objects.get_or_create(
-                slug=slug,
-                defaults={"name": name, "icon_symbol": icon, "description": desc, "order": order, "grade_range": grade_range},
-            )
-            if not created:
+            by_slug = Subject.objects.filter(slug=slug).first()
+            by_name = Subject.objects.filter(name__iexact=name).first()
+
+            if by_slug and by_name and by_slug.pk != by_name.pk:
+                by_name.content_items.update(subject=by_slug)
+                by_name.courses.update(subject=by_slug)
+                by_name.delete()
+                obj = by_slug
+            else:
+                obj = by_slug or by_name
+
+            if obj is not None:
+                obj.slug = slug
                 obj.name = name
                 obj.icon_symbol = icon
                 obj.description = desc
                 obj.order = order
                 obj.grade_range = grade_range
                 obj.save()
+            else:
+                obj = Subject.objects.create(
+                    slug=slug,
+                    name=name,
+                    icon_symbol=icon,
+                    description=desc,
+                    order=order,
+                    grade_range=grade_range,
+                )
             result[slug] = obj
         return result
 
