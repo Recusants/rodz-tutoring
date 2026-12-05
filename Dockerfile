@@ -7,16 +7,15 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Install system dependencies (curl for healthchecks, build-essential for compiling C packages)
+# Install system dependencies (curl for healthchecks)
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
     curl \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install python dependencies
+# Install python dependencies with BuildKit caching
 COPY requirements.txt /app/
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --progress-bar off --default-timeout=60 --retries=15 -r requirements.txt
 
 # Copy application code
 COPY . /app/

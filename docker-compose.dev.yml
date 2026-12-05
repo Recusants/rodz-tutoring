@@ -1,0 +1,33 @@
+# docker-compose.dev.yml — Rodz Tutoring
+# Local Docker development environment with live code reload
+
+name: rodz-tutoring
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rodz-tutoring
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${PORT:-8089}:8089"
+    environment:
+      DEBUG: "True"
+      SECRET_KEY: dev-secret-key-rodz-tutoring-2026
+      ALLOWED_HOSTS: "localhost,127.0.0.1,0.0.0.0,host.docker.internal,testserver"
+      SQLITE_PATH: /app/data/db.sqlite3
+      AUTO_SEED: "${AUTO_SEED:-True}"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - .:/app
+      - /app/__pycache__
+      - /app/.venv
+      - /app/staticfiles
+      - dev_rodz_tutoring_data:/app/data
+    restart: unless-stopped
+    command: python manage.py runserver 0.0.0.0:8089
+
+volumes:
+  dev_rodz_tutoring_data:
