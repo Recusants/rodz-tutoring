@@ -14,33 +14,35 @@
 {% block content %}
 <!-- Multi-Role Active Mode Switcher Banner -->
 {% if has_multiple_roles %}
-  <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 20px; margin-bottom: 20px; box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-    <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
-      <i class="fa-solid fa-repeat" style="color: var(--blue);"></i>
-      <span>Active Operating Mode: 
-        <b style="text-transform: uppercase; color: {% if active_mode == 'admin' %}#6d28d9{% elif active_mode == 'tutor' %}#b45309{% else %}#15803d{% endif %};">
-          {{ active_mode }} MODE
-        </b>
-      </span>
-      <span style="font-size: 11px; color: var(--muted);">(Showing mode-specific tools only to keep interface clean)</span>
-    </div>
+  <div style="max-width: 1240px; margin: 20px auto 0; padding: 0 5%;">
+    <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 20px; box-shadow: var(--shadow-sm); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px;">
+        <i class="fa-solid fa-repeat" style="color: var(--blue);"></i>
+        <span>Active Operating Mode: 
+          <b style="text-transform: uppercase; color: {% if active_mode == 'admin' %}#6d28d9{% elif active_mode == 'tutor' %}#b45309{% else %}#15803d{% endif %};">
+            {{ active_mode }} MODE
+          </b>
+        </span>
+        <span style="font-size: 11px; color: var(--muted);">(Showing mode-specific tools only to keep interface clean)</span>
+      </div>
 
-    <div style="display: flex; gap: 6px;">
-      {% if 'student' in available_roles %}
-        <a href="{% url 'accounts:switch_mode' 'student' %}" class="btn {% if active_mode == 'student' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;">
-          <i class="fa-solid fa-user-graduate"></i> Student View
-        </a>
-      {% endif %}
-      {% if 'tutor' in available_roles %}
-        <a href="{% url 'accounts:switch_mode' 'tutor' %}" class="btn {% if active_mode == 'tutor' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; {% if active_mode == 'tutor' %}background: #b45309; border-color: #b45309;{% endif %}">
-          <i class="fa-solid fa-chalkboard-user"></i> Tutor View
-        </a>
-      {% endif %}
-      {% if 'admin' in available_roles %}
-        <a href="{% url 'accounts:switch_mode' 'admin' %}" class="btn {% if active_mode == 'admin' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; {% if active_mode == 'admin' %}background: #6d28d9; border-color: #6d28d9;{% endif %}">
-          <i class="fa-solid fa-shield-halved"></i> Admin Console
-        </a>
-      {% endif %}
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+        {% if 'student' in available_roles %}
+          <a href="{% url 'accounts:switch_mode' 'student' %}" class="btn {% if active_mode == 'student' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;">
+            <i class="fa-solid fa-user-graduate"></i> Student View
+          </a>
+        {% endif %}
+        {% if 'tutor' in available_roles %}
+          <a href="{% url 'accounts:switch_mode' 'tutor' %}" class="btn {% if active_mode == 'tutor' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; {% if active_mode == 'tutor' %}background: #b45309; border-color: #b45309;{% endif %}">
+            <i class="fa-solid fa-chalkboard-user"></i> Tutor View
+          </a>
+        {% endif %}
+        {% if 'admin' in available_roles %}
+          <a href="{% url 'accounts:switch_mode' 'admin' %}" class="btn {% if active_mode == 'admin' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; {% if active_mode == 'admin' %}background: #6d28d9; border-color: #6d28d9;{% endif %}">
+            <i class="fa-solid fa-shield-halved"></i> Admin Console
+          </a>
+        {% endif %}
+      </div>
     </div>
   </div>
 {% endif %}
@@ -262,7 +264,7 @@
 
       <!-- Recent Registered Users Table -->
       <div class="dash-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
           <h3 style="font-size: 17px; margin: 0; display: flex; align-items: center; gap: 8px;">
             <i class="fa-solid fa-user-plus" style="color: var(--blue);"></i> Recent User Registrations
           </h3>
@@ -311,7 +313,7 @@
               You have unrestricted teaching access to all {{ tutor_content_count }} learning items across CAPS, IEB, and Cambridge curricula.
             </p>
           </div>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; flex-wrap: wrap; gap: 8px;">
             <a href="{% url 'content_hub:tutor_course_create' %}" class="btn primary small" style="background: #16a34a; display: inline-flex; align-items: center; gap: 6px;">
               <i class="fa-solid fa-circle-plus"></i> Create Course Bundle (50c)
             </a>
@@ -324,7 +326,7 @@
 
       <!-- Tutor Course Bundles Section -->
       <div class="dash-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
           <h3 style="font-size: 18px; margin: 0; display: flex; align-items: center; gap: 8px;">
             <i class="fa-solid fa-layer-group" style="color: #16a34a;"></i> My Course Bundles ({{ my_courses|length }})
           </h3>
@@ -427,7 +429,7 @@
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px;">
             {% for uc in unlocked_courses %}
               <div class="resource-card" style="box-shadow: var(--shadow-sm); border: 2px solid #e0f2fe;">
                 <div class="resource-card-cover">
@@ -512,7 +514,7 @@
       <!-- 2. RECOMMENDED FOR YOUR GRADE -->
       {% if recommended_items %}
         <div class="dash-section">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
             <div>
               <h3 style="font-size: 18px; margin: 0; display: flex; align-items: center; gap: 8px;">
                 <i class="fa-solid fa-star" style="color: #eab308;"></i> Recommended for {{ user.grade }}

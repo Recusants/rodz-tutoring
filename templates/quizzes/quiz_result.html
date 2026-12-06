@@ -21,7 +21,7 @@
       (Passing threshold: {{ quiz.pass_percentage }}%)
     </p>
 
-    <div style="margin-top: 18px; display: flex; justify-content: center; gap: 14px;">
+    <div style="margin-top: 18px; display: flex; justify-content: center; flex-wrap: wrap; gap: 12px;">
       <a href="{% url 'quizzes:take_quiz' quiz.id %}" class="btn outline small">Retake Quiz</a>
       <a href="{% url 'accounts:dashboard' %}" class="btn primary small">Back to Dashboard</a>
     </div>
@@ -32,7 +32,7 @@
 
   {% for r in detailed_results %}
     <div class="question-card" style="border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 18px; margin-bottom: 18px;">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
         <div style="font-weight: 700; font-size: 15px;">
           Question {{ forloop.counter }}: {{ r.question.text }}
         </div>

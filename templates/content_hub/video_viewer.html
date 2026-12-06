@@ -132,12 +132,12 @@
 
   <!-- Top Sticky Navigation Bar -->
   <div class="video-toolbar">
-    <div style="display: flex; align-items: center; gap: 12px;">
+    <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
       <a href="{% url 'content_hub:catalog' %}" class="btn outline small" style="color: #cbd5e1; border-color: #475569;">
         &larr; Resource Hub
       </a>
       <div>
-        <div style="display: flex; gap: 6px; align-items: center;">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
           <span class="badge" style="background: #0284c7; color: #fff; font-size: 10px; font-weight: 800;">
             {{ item.grade }}
           </span>
@@ -154,7 +154,7 @@
       </div>
     </div>
 
-    <div style="display: flex; gap: 10px; align-items: center;">
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
       {% if item.can_download %}
         <a href="{% url 'content_hub:download_content' item.slug %}" class="btn primary small" style="background: #0284c7; border-color: #0284c7; color: #fff;">
           <i class="fa-solid fa-download"></i> Download Video
@@ -272,7 +272,7 @@
           </span>
         </div>
 
-        <div style="display: flex; gap: 10px; align-items: center;">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
           {% if video_stream.url and video_stream.type == 'youtube' %}
             <a href="{{ video_stream.url }}" target="_blank" rel="noopener" class="btn outline small" style="color: #94a3b8; border-color: #475569; font-size: 11px;">
               <i class="fa-brands fa-youtube" style="color: #ef4444;"></i> Open in YouTube

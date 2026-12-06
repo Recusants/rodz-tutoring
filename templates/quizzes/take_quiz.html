@@ -37,7 +37,7 @@
       </div>
     {% endfor %}
 
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--line);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 30px; padding-top: 20px; border-top: 2px solid var(--line);">
       <a href="{% url 'accounts:dashboard' %}" class="btn outline small">Cancel &amp; Exit</a>
       <button type="submit" class="btn primary" onclick="return confirm('Ready to submit your quiz answers?');">
         SUBMIT ASSESSMENT &rarr;
