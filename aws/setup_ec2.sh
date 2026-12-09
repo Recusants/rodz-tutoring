@@ -62,6 +62,7 @@ if [ ! -f "$APP_DIR/.env.prod" ]; then
 SECRET_KEY=change-this-to-a-very-secure-random-key-for-rodz-production
 DEBUG=False
 ALLOWED_HOSTS=*
+CSRF_TRUSTED_ORIGINS=https://rodztutoring.co.za,https://www.rodztutoring.co.za
 
 # Port exposed on AWS Host
 HOST_PORT=80

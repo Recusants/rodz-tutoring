@@ -468,7 +468,7 @@
       if (result.isConfirmed) {
         const v = result.value;
         const formData = new FormData();
-        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        formData.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
         formData.append('action', 'create_bundle');
         formData.append('name', v.name);
         formData.append('coins', v.coins);
@@ -568,7 +568,7 @@
       if (result.isConfirmed) {
         const v = result.value;
         const formData = new FormData();
-        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        formData.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
         formData.append('action', 'save_bundle');
         formData.append('bundle_id', id);
         formData.append('name', v.uName);
@@ -613,7 +613,7 @@
     }).then(res => {
       if (res.isConfirmed) {
         const formData = new FormData();
-        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        formData.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
         formData.append('action', 'delete_bundle');
         formData.append('bundle_id', id);
         formData.append('is_ajax', '1');

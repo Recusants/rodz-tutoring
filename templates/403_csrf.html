@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}Security Verification Required | Rodz Tutoring{% endblock %}
+
+{% block content %}
+<section style="min-height: 68vh; display: flex; align-items: center; justify-content: center; padding: 60px 20px; background: var(--soft);">
+  <div style="max-width: 580px; width: 100%; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 48px 36px; text-align: center; box-shadow: var(--shadow-md);">
+    <div style="width: 78px; height: 78px; margin: 0 auto 22px; border-radius: 50%; background: var(--gold-bg); border: 2px solid #fde68a; display: flex; align-items: center; justify-content: center; color: #d97706; font-size: 32px;">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+
+    <div style="display: inline-block; padding: 4px 14px; border-radius: 999px; background: #fef3c7; color: #b45309; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px;">
+      Error 403 &bull; Security Check
+    </div>
+
+    <h1 style="font-size: 34px; line-height: 1.15; margin-bottom: 12px; color: var(--blue);">
+      Session Token Expired
+    </h1>
+
+    <p style="color: var(--muted); font-size: 14px; line-height: 1.7; margin: 0 0 22px;">
+      For your account security, we could not verify the security token on this form submission. This usually happens if the page stayed open for a while, you signed in or out in another tab, or cookies are blocked in your browser.
+    </p>
+
+    <div style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 14px 18px; text-align: left; font-size: 12.5px; color: var(--text); margin-bottom: 26px;">
+      <div style="font-weight: 700; color: var(--blue); margin-bottom: 6px;">
+        <i class="fa-solid fa-circle-info" style="color: var(--gold); margin-right: 6px;"></i>Quick fix:
+      </div>
+      <ul style="margin: 0; padding-left: 18px; line-height: 1.7; color: var(--muted);">
+        <li>Click <strong>Refresh &amp; Try Again</strong> below to load a fresh security token.</li>
+        <li>Make sure browser cookies are enabled for this website.</li>
+      </ul>
+    </div>
+
+    {% if debug_mode and csrf_reason %}
+      <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 22px; font-size: 12px; color: #991b1b; text-align: left;">
+        <strong>Debug Reason:</strong> {{ csrf_reason }}
+      </div>
+    {% endif %}
+
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;">
+      <a href="{{ retry_url|default:'/' }}" class="btn primary" style="display: inline-flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-rotate-right"></i> Refresh &amp; Try Again
+      </a>
+      <a href="{% url 'home' %}" class="btn outline" style="display: inline-flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-house"></i> Return Home
+      </a>
+    </div>
+
+    <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted);">
+      Still having trouble? <a href="{% url 'contact' %}" style="color: var(--blue); font-weight: 700; text-decoration: underline;">Contact Rodz Tutoring Support</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

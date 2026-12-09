@@ -97,6 +97,7 @@ nano /home/ubuntu/rodz-tutoring/.env.prod
 Ensure:
 - `DOCKER_REGISTRY=yourdockerhubusername` (matches your Docker Hub account)
 - `ALLOWED_HOSTS=*` (or your domain e.g. `rodztutoring.co.za,YOUR_AWS_IP`)
+- `CSRF_TRUSTED_ORIGINS=https://rodztutoring.co.za,https://www.rodztutoring.co.za` (add your custom HTTPS domain if different)
 - `SECRET_KEY=your-secure-production-secret-key`
 
 ---

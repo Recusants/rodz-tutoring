@@ -3,6 +3,8 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.csrf import ensure_csrf_cookie
 from .models import CustomUser
 from .forms import RegistrationForm, LoginForm, TutorApplicationForm
 from wallet.models import StudentWallet, ContentUnlock, CoinTransaction
@@ -10,6 +12,8 @@ from content_hub.models import ContentItem
 from quizzes.models import QuizAttempt
 
 
+@never_cache
+@ensure_csrf_cookie
 def register_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:dashboard')
@@ -35,6 +39,8 @@ def register_view(request):
     return render(request, 'accounts/register.html', {'form': form})
 
 
+@never_cache
+@ensure_csrf_cookie
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('accounts:dashboard')

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Access Denied (403) | Rodz Tutoring{% endblock %}
+
+{% block content %}
+<section style="min-height: 68vh; display: flex; align-items: center; justify-content: center; padding: 60px 20px; background: var(--soft);">
+  <div style="max-width: 560px; width: 100%; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 48px 36px; text-align: center; box-shadow: var(--shadow-md);">
+    <div style="width: 78px; height: 78px; margin: 0 auto 22px; border-radius: 50%; background: #fef2f2; border: 2px solid #fecaca; display: flex; align-items: center; justify-content: center; color: #dc2626; font-size: 32px;">
+      <i class="fa-solid fa-lock"></i>
+    </div>
+
+    <div style="display: inline-block; padding: 4px 14px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px;">
+      Error 403 &bull; Forbidden
+    </div>
+
+    <h1 style="font-size: 34px; line-height: 1.15; margin-bottom: 12px; color: var(--blue);">
+      Access Denied
+    </h1>
+
+    <p style="color: var(--muted); font-size: 14px; line-height: 1.7; margin: 0 0 28px;">
+      You don't have permission to view this page or perform that action. If you believe this is a mistake, make sure you are signed in with the right account.
+    </p>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;">
+      {% if user.is_authenticated %}
+        <a href="{% url 'accounts:dashboard' %}" class="btn primary" style="display: inline-flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-gauge-high"></i> Go to Dashboard
+        </a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn primary" style="display: inline-flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In
+        </a>
+      {% endif %}
+      <a href="{% url 'home' %}" class="btn outline" style="display: inline-flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-house"></i> Return Home
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

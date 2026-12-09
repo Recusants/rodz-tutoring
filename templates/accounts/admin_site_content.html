@@ -675,7 +675,7 @@ function deleteStep(stepId, stepTitle) {
   }).then((result) => {
     if (result.isConfirmed) {
       const formData = new FormData();
-      formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+      formData.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
       formData.append('action', 'delete_step');
       formData.append('step_id', stepId);
 
