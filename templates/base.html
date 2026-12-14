@@ -5,8 +5,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  {% if SENTRY_TRACE_META %}<meta name="sentry-trace" content="{{ SENTRY_TRACE_META }}">{% endif %}
+  {% if SENTRY_BAGGAGE_META %}<meta name="baggage" content="{{ SENTRY_BAGGAGE_META }}">{% endif %}
   <meta name="description" content="Rodz Tutoring — premier online tutoring and study resources for Grades 7–12 across CAPS, IEB, and Cambridge.">
   <title>{% block title %}Rodz Tutoring | Empower Your Future{% endblock %}</title>
+  {% if SENTRY_BROWSER_DSN %}
+  <script
+    src="https://browser.sentry-cdn.com/11.25.0/bundle.tracing.replay.min.js"
+    integrity="sha384-1zPoop6KsTDxA6PIgPZiqndCdKmJIRCRVZhYMidOjDedu4ZpiSz7lQPVSpfbUQ4j"
+    crossorigin="anonymous"
+  ></script>
+  <script>
+    if (window.Sentry) {
+      Sentry.init({
+        dsn: "{{ SENTRY_BROWSER_DSN|escapejs }}",
+        environment: "{{ SENTRY_ENVIRONMENT|escapejs }}",
+        release: "{{ SENTRY_RELEASE|escapejs }}",
+        integrations: [
+          Sentry.browserTracingIntegration(),
+          Sentry.replayIntegration(),
+        ],
+        tracesSampleRate: {{ SENTRY_TRACES_SAMPLE_RATE }},
+        replaysSessionSampleRate: {{ SENTRY_REPLAYS_SESSION_SAMPLE_RATE }},
+        replaysOnErrorSampleRate: {{ SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE }},
+      });
+      {% if user.is_authenticated %}
+      Sentry.setUser({
+        id: "{{ user.id }}",
+        email: "{{ user.email|escapejs }}",
+      });
+      {% endif %}
+    }
+  </script>
+  {% endif %}
   <link rel="stylesheet" href="{% static 'css/theme.css' %}">
   <!-- FontAwesome 6 CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -18,7 +49,7 @@
 
   <!-- Topbar -->
   <div class="topbar">
-    <div><i class="fa-solid fa-phone"></i> {{ site_contact.phone_number }} &nbsp;&bull;&nbsp; <i class="fa-solid fa-envelope"></i> {{ site_contact.email_address }}</div>
+    <div><i class="fa-solid fa-phone"></i> {{ site_contact.phone_number }}{% if site_contact.email_address %} &nbsp;&bull;&nbsp; <i class="fa-solid fa-envelope"></i> {{ site_contact.email_address }}{% endif %}</div>
     <div>
       Connect with us:
       {% if site_contact.whatsapp_community_url %}
@@ -232,10 +263,6 @@
                 <a href="{% url 'accounts:tutor_apply' %}" class="dropdown-item" style="color: #b45309;">
                   <i class="fa-solid fa-hourglass-half dropdown-icon" style="color: #f59e0b;"></i> Tutor Status (Pending)
                 </a>
-              {% else %}
-                <a href="{% url 'accounts:tutor_apply' %}" class="dropdown-item">
-                  <i class="fa-solid fa-chalkboard-user dropdown-icon"></i> Apply to Become a Tutor
-                </a>
               {% endif %}
               <a href="{% url 'wallet:coin_history' %}" class="dropdown-item">
                 <i class="fa-solid fa-clock-rotate-left dropdown-icon"></i> Coin History
@@ -315,7 +342,9 @@
       <div>
         <h4>Contact Us</h4>
         <p><i class="fa-solid fa-phone"></i> {{ site_contact.phone_number }}</p>
-        <p><i class="fa-solid fa-envelope"></i> {{ site_contact.email_address }}</p>
+        {% if site_contact.email_address %}
+          <p><i class="fa-solid fa-envelope"></i> {{ site_contact.email_address }}</p>
+        {% endif %}
         <p><i class="fa-solid fa-clock"></i> {{ site_contact.operating_hours }}</p>
         <p><i class="fa-solid fa-location-dot"></i> {{ site_contact.physical_address }}</p>
         <div style="margin-top: 14px; display: flex; gap: 14px; font-size: 16px;">

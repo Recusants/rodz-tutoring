@@ -3,13 +3,20 @@ from .models import Course, ContentItem, Subject, Curriculum
 
 
 COVER_CHOICES = [
-    ('caps-g12-maths.svg', 'Mathematics (CAPS / IEB)'),
-    ('caps-g12-physics.svg', 'Physical Sciences / Physics'),
-    ('cambridge-puremaths.svg', 'Cambridge AS/A Level Maths'),
-    ('caps-g11-chem.svg', 'Chemistry / Science Lab'),
-    ('caps-g10-accounting.svg', 'Accounting & Commercial Studies'),
-    ('caps-g12-life-sciences.svg', 'Life Sciences / Biology'),
-    ('caps-pastpapers.svg', 'Past Examination Papers & Memos'),
+    ('caps-g12-maths.svg', 'Grade 12 Mathematics (CAPS / IEB)'),
+    ('caps-g11-maths.svg', 'Grade 11 Mathematics (CAPS / IEB)'),
+    ('caps-g10-maths.svg', 'Grade 10 Mathematics (CAPS / IEB)'),
+    ('caps-g9-maths.svg', 'Grade 7–9 Mathematics (CAPS / IEB)'),
+    ('caps-physics.svg', 'Physical Sciences / Physics (CAPS / IEB)'),
+    ('caps-accounting.svg', 'Accounting & Commercial Studies (CAPS / IEB)'),
+    ('caps-economics.svg', 'Economics & Business Studies (CAPS / IEB)'),
+    ('caps-exam.svg', 'Past Examination Papers & Memos (CAPS / IEB)'),
+    ('cambridge-maths.svg', 'Cambridge Mathematics'),
+    ('cambridge-physics.svg', 'Cambridge Physics'),
+    ('cambridge-accounting.svg', 'Cambridge Accounting'),
+    ('cambridge-economics.svg', 'Cambridge Economics'),
+    ('cambridge-mock.svg', 'Cambridge Mock Exams'),
+    ('cambridge-questionbank.svg', 'Cambridge Question Bank'),
 ]
 
 

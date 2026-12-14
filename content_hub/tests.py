@@ -391,19 +391,28 @@ class SiteContentCMSTestCase(TestCase):
         self.assertContains(resp, "999+")
 
     def test_contact_page_renders_from_db_and_ajax(self):
+        from django.core import mail
         from content_hub.models import ContactInfo
         contact = ContactInfo.get_solo()
         contact.phone_number = "+27 88 777 6655"
         contact.email_address = "custom_contact@rodztutoring.co.za"
         contact.save()
 
-        # Public GET
+        # Public GET with email set
         resp = self.client.get(reverse('contact'))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "+27 88 777 6655")
         self.assertContains(resp, "custom_contact@rodztutoring.co.za")
 
-        # AJAX message submission for SweetAlert2
+        # Public GET with email blank hides Inquiry Email card
+        contact.email_address = ""
+        contact.save()
+        resp_no_email = self.client.get(reverse('contact'))
+        self.assertEqual(resp_no_email.status_code, 200)
+        self.assertNotContains(resp_no_email, "Inquiry Email")
+
+        # AJAX message submission for SweetAlert2 sends email to rodstutoring@gmail.com
+        mail.outbox.clear()
         ajax_resp = self.client.post(
             reverse('contact'),
             {
@@ -418,6 +427,10 @@ class SiteContentCMSTestCase(TestCase):
         data = ajax_resp.json()
         self.assertEqual(data['status'], 'success')
         self.assertIn('Thabo', data['message'])
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['rodstutoring@gmail.com'])
+        self.assertEqual(mail.outbox[0].reply_to, ['thabo@example.com'])
+        self.assertIn('I would like Grade 11 Maths tutoring.', mail.outbox[0].body)
 
     def test_how_to_page_renders_steps(self):
         from content_hub.models import HowToGuide, HowToStep
@@ -984,6 +997,33 @@ startxref
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'UPLOAD STUDY RESOURCE')
         self.assertContains(response, 'Allow learners to download this file directly')
+
+    def test_all_cover_choices_exist_in_static_assets(self):
+        from pathlib import Path
+        from django.conf import settings
+        from content_hub.forms import COVER_CHOICES
+        covers_dir = Path(settings.BASE_DIR) / 'static' / 'assets' / 'resource-covers'
+        for filename, _ in COVER_CHOICES:
+            self.assertTrue(
+                (covers_dir / filename).is_file(),
+                f"Missing resource cover SVG asset: {filename}",
+            )
+
+    def test_delete_resource_student_forbidden_and_tutor_allowed(self):
+        from content_hub.models import ContentItem
+        delete_url = reverse('content_hub:delete_resource', kwargs={'item_slug': self.free_downloadable.slug})
+
+        # Student cannot delete
+        self.client.login(email='student_free@example.com', password='TestPassword123!')
+        resp_student = self.client.post(delete_url)
+        self.assertEqual(resp_student.status_code, 403)
+        self.assertTrue(ContentItem.objects.filter(pk=self.free_downloadable.pk).exists())
+
+        # Tutor can delete
+        self.client.login(email='tutor_upload@example.com', password='TestPassword123!')
+        resp_tutor = self.client.post(delete_url)
+        self.assertEqual(resp_tutor.status_code, 302)
+        self.assertFalse(ContentItem.objects.filter(pk=self.free_downloadable.pk).exists())
 
     def test_anonymous_user_can_view_free_content_without_login(self):
         self.client.logout()

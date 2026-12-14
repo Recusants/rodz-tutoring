@@ -1,5 +1,8 @@
+from django.conf import settings
+from django.core.mail import EmailMessage
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.http import HttpResponse, HttpResponseForbidden, Http404, JsonResponse, FileResponse
 from django.contrib import messages
 from django.db.models import Q, Case, When, Value, IntegerField
@@ -12,7 +15,10 @@ from .forms import (
     TutorCourseCreateForm, ContentItemUploadForm, AboutContentForm, ContactInfoForm, HowToStepForm
 )
 from wallet.models import ContentUnlock, StudentWallet, CourseUnlock
+import logging
 import os
+
+logger = logging.getLogger(__name__)
 
 
 def home_view(request):
@@ -62,21 +68,47 @@ def contact_view(request):
         email = request.POST.get('email', '').strip()
         subject = request.POST.get('subject', '').strip()
         message = request.POST.get('message', '').strip()
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
 
-        # Handle AJAX submissions with SweetAlert2 response
-        if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-            if not name or not email or not message:
+        if not name or not email or not message:
+            if is_ajax:
                 return JsonResponse({'status': 'error', 'message': 'Please provide your name, email, and message.'}, status=400)
-            return JsonResponse({
-                'status': 'success',
-                'message': f'Thank you {name}! Your message has been received. Our advisory team will respond to {email} shortly.'
-            })
-
-        if name and email and message:
-            messages.success(request, f"Thank you {name}! Your inquiry has been sent successfully.")
-            submitted = True
-        else:
             messages.error(request, "Please fill in all required fields.")
+        else:
+            recipient_email = getattr(settings, 'CONTACT_FORM_RECIPIENT_EMAIL', 'rodstutoring@gmail.com')
+            email_subject = f"[Rodz Tutoring Contact] {subject or 'General Inquiry'} — {name}"
+            email_body = (
+                f"New online message submitted via Rodz Tutoring Contact Page:\n\n"
+                f"Name: {name}\n"
+                f"Email: {email}\n"
+                f"Subject: {subject or 'General Inquiry'}\n\n"
+                f"Message:\n{message}\n"
+            )
+            try:
+                mail = EmailMessage(
+                    subject=email_subject,
+                    body=email_body,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    to=[recipient_email],
+                    reply_to=[email],
+                )
+                mail.send(fail_silently=False)
+            except Exception:
+                logger.exception("Failed to send contact inquiry email to %s", recipient_email)
+                if is_ajax:
+                    return JsonResponse(
+                        {'status': 'error', 'message': 'Unable to send your message right now. Please try again later or reach us on WhatsApp.'},
+                        status=500,
+                    )
+                messages.error(request, "Unable to send your message right now. Please try again later or reach us on WhatsApp.")
+            else:
+                if is_ajax:
+                    return JsonResponse({
+                        'status': 'success',
+                        'message': f'Thank you {name}! Your message has been received. Our advisory team will respond to {email} shortly.'
+                    })
+                messages.success(request, f"Thank you {name}! Your inquiry has been sent successfully.")
+                submitted = True
 
     return render(request, 'content_hub/contact.html', {
         'contact': contact,
@@ -704,5 +736,30 @@ def upload_resource_view(request):
         form = ContentItemUploadForm()
 
     return render(request, 'content_hub/upload_resource.html', {'form': form})
+
+
+@login_required
+@require_POST
+def delete_resource_view(request, item_slug):
+    """
+    Allows verified Tutors and Admins to delete uploaded study resources.
+    """
+    user = request.user
+    if not (user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser):
+        return HttpResponseForbidden("Only Tutors and Admins can delete study resources.")
+
+    item = get_object_or_404(ContentItem, slug=item_slug)
+    title = item.title
+
+    for file_field in (item.pdf_file, item.video_file):
+        if file_field and file_field.name:
+            try:
+                file_field.delete(save=False)
+            except Exception:
+                logger.warning("Could not delete stored file %s for ContentItem %s", file_field.name, item.slug)
+
+    item.delete()
+    messages.success(request, f"✓ Resource '{title}' has been deleted.")
+    return redirect('content_hub:catalog')
 
 

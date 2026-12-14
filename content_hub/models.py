@@ -546,10 +546,10 @@ class AboutContent(models.Model):
 class ContactInfo(models.Model):
     phone_number = models.CharField(max_length=60, default='+27 74 568 5212', help_text="Display phone e.g. +27 74 568 5212")
     whatsapp_number = models.CharField(max_length=30, default='27745685212', help_text="Numeric country code format for wa.me links, e.g. 27745685212")
-    email_address = models.EmailField(default='info@rodztutoring.co.za', help_text="Primary public inquiry email")
+    email_address = models.EmailField(blank=True, default='', help_text="Primary public inquiry email (leave blank to hide)")
     support_email = models.EmailField(default='support@rodztutoring.co.za', help_text="Technical & student support email")
     physical_address = models.CharField(max_length=255, default='Johannesburg, South Africa & Worldwide Online')
-    operating_hours = models.CharField(max_length=120, default='Mon – Sun: 07:00 – 21:00')
+    operating_hours = models.CharField(max_length=120, default='Monday to Saturday: 07:00 – 21:00')
     whatsapp_community_url = models.URLField(
         blank=True, 
         default='https://whatsapp.com/channel/0029Vb9CGJCIN9iuZUiiUT3g', 

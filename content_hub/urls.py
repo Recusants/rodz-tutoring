@@ -22,4 +22,5 @@ urlpatterns = [
     path('stream/<slug:item_slug>/', views.stream_pdf_view, name='stream_pdf'),
     path('download/<slug:item_slug>/', views.download_content_view, name='download_content'),
     path('upload/', views.upload_resource_view, name='upload_resource'),
+    path('delete/<slug:item_slug>/', views.delete_resource_view, name='delete_resource'),
 ]

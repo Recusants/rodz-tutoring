@@ -79,6 +79,14 @@ TAG=latest
 # Persistent SQLite path in mounted volume
 SQLITE_PATH=/app/data/db.sqlite3
 GUNICORN_WORKERS=0
+
+# Sentry Error Monitoring (Optional - strictly runs only in production when DEBUG=False)
+SENTRY_DSN=
+SENTRY_KEY=
+SENTRY_BROWSER_DSN=
+SENTRY_ENVIRONMENT=production
+SENTRY_TRACES_RATE=0.1
+SENTRY_PROFILES_RATE=0.05
 EOF
     chown "$TARGET_USER:$TARGET_USER" "$APP_DIR/.env.prod"
     chmod 600 "$APP_DIR/.env.prod"

@@ -136,3 +136,38 @@ class CsrfAndErrorPagesTest(TestCase):
         resp_500 = custom_server_error_view(req_500)
         self.assertEqual(resp_500.status_code, 500)
         self.assertIn(b'Something Went Wrong', resp_500.content)
+
+    def test_sentry_release_and_browser_sdk_rendering(self):
+        self.assertTrue(settings.SENTRY_RELEASE.startswith('rodz-tutoring@'))
+        self.assertEqual(settings.SENTRY_KEY, settings.SENTRY_DSN)
+
+        # Strictly disabled when DEBUG=True (matches clarity-retail-lan production-only guard)
+        with override_settings(
+            DEBUG=True,
+            SENTRY_BROWSER_DSN='https://examplePublicKey@o0.ingest.us.sentry.io/0',
+            SENTRY_ENVIRONMENT='production',
+        ):
+            response = self.client.get(reverse('accounts:login'))
+            self.assertEqual(response.status_code, 200)
+            self.assertNotContains(response, 'bundle.tracing.replay.min.js')
+
+        # Active when DEBUG=False and DSN is set
+        with override_settings(
+            DEBUG=False,
+            SENTRY_BROWSER_DSN='https://examplePublicKey@o0.ingest.us.sentry.io/0',
+            SENTRY_ENVIRONMENT='production',
+            SENTRY_TRACES_SAMPLE_RATE=0.1,
+            SENTRY_REPLAYS_SESSION_SAMPLE_RATE=0.1,
+            SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE=1.0,
+        ):
+            response = self.client.get(reverse('accounts:login'))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'bundle.tracing.replay.min.js')
+            self.assertContains(response, 'Sentry.replayIntegration()')
+            self.assertContains(response, 'https://examplePublicKey@o0.ingest.us.sentry.io/0')
+
+        # Omitted when DSN is empty even in production
+        with override_settings(DEBUG=False, SENTRY_BROWSER_DSN=''):
+            response = self.client.get(reverse('accounts:login'))
+            self.assertEqual(response.status_code, 200)
+            self.assertNotContains(response, 'bundle.tracing.replay.min.js')

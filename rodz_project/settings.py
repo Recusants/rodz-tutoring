@@ -1,4 +1,6 @@
+import logging
 import os
+import sys
 from pathlib import Path
 from decouple import config, Csv
 
@@ -182,4 +184,100 @@ EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)
 SYSTEM_EMAIL = config('SYSTEM_EMAIL', default='info@rodztutoring.co.za')
 DEFAULT_FROM_EMAIL = SYSTEM_EMAIL
 NOTIFICATION_EMAIL = config('NOTIFICATION_EMAIL', default='admin@rodztutoring.co.za')
+CONTACT_FORM_RECIPIENT_EMAIL = config('CONTACT_FORM_RECIPIENT_EMAIL', default='rodstutoring@gmail.com')
+
+# ------------------------------------------------------------------------------
+# Sentry Error Monitoring
+# Must strictly run ONLY in production (DEBUG=False) when SENTRY_DSN / SENTRY_KEY is present
+# Pattern aligned with clarity-retail-lan
+# ------------------------------------------------------------------------------
+def _resolve_sentry_release():
+    explicit = config('SENTRY_RELEASE', default='').strip()
+    if explicit:
+        return explicit
+    version_file = BASE_DIR / 'version.txt'
+    app_version = ''
+    if version_file.exists():
+        app_version = version_file.read_text(encoding='utf-8').strip()
+    build_hash = os.environ.get('APP_BUILD_HASH', '').strip()
+    if app_version:
+        if build_hash and build_hash != 'unknown':
+            return f'rodz-tutoring@{app_version}+{build_hash[:7]}'
+        return f'rodz-tutoring@{app_version}'
+    if build_hash and build_hash != 'unknown':
+        return f'rodz-tutoring@{build_hash[:7]}'
+    return 'rodz-tutoring@dev'
+
+
+SENTRY_DSN = config(
+    'SENTRY_DSN',
+    default=config('SENTRY_KEY', default=os.getenv('SENTRY_DSN', os.getenv('SENTRY_KEY', ''))),
+).strip()
+SENTRY_KEY = SENTRY_DSN
+SENTRY_BROWSER_DSN = config('SENTRY_BROWSER_DSN', default=os.getenv('SENTRY_BROWSER_DSN', '')).strip()
+SENTRY_ENVIRONMENT = os.getenv('SENTRY_ENVIRONMENT', config('SENTRY_ENVIRONMENT', default='production')).strip()
+SENTRY_RELEASE = _resolve_sentry_release()
+SENTRY_TRACES_SAMPLE_RATE = float(
+    os.getenv('SENTRY_TRACES_RATE', config('SENTRY_TRACES_SAMPLE_RATE', default=0.1, cast=float))
+)
+SENTRY_PROFILES_SAMPLE_RATE = float(
+    os.getenv('SENTRY_PROFILES_RATE', config('SENTRY_PROFILES_SAMPLE_RATE', default=0.05, cast=float))
+)
+SENTRY_REPLAYS_SESSION_SAMPLE_RATE = float(
+    os.getenv('SENTRY_REPLAYS_SESSION_RATE', config('SENTRY_REPLAYS_SESSION_SAMPLE_RATE', default=0.1, cast=float))
+)
+SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE = float(
+    os.getenv('SENTRY_REPLAYS_ON_ERROR_RATE', config('SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE', default=1.0, cast=float))
+)
+
+
+def init_sentry():
+    """Initializes Sentry SDK if not already initialized, strictly in production with a valid key."""
+    dsn = config(
+        'SENTRY_DSN',
+        default=config('SENTRY_KEY', default=os.getenv('SENTRY_DSN', os.getenv('SENTRY_KEY', ''))),
+    ).strip()
+    if not dsn:
+        return
+    try:
+        import sentry_sdk
+        from sentry_sdk.integrations.django import DjangoIntegration
+        from sentry_sdk.integrations.logging import LoggingIntegration
+
+        if sentry_sdk.is_initialized():
+            return
+
+        traces_rate = float(
+            os.getenv('SENTRY_TRACES_RATE', config('SENTRY_TRACES_SAMPLE_RATE', default=0.1, cast=float))
+        )
+        profiles_rate = float(
+            os.getenv('SENTRY_PROFILES_RATE', config('SENTRY_PROFILES_SAMPLE_RATE', default=0.05, cast=float))
+        )
+
+        sentry_sdk.init(
+            dsn=dsn,
+            environment=os.getenv('SENTRY_ENVIRONMENT', config('SENTRY_ENVIRONMENT', default='production')),
+            release=SENTRY_RELEASE,
+            data_collection={
+                'user_info': True,
+            },
+            traces_sample_rate=traces_rate,
+            profile_session_sample_rate=profiles_rate,
+            profile_lifecycle='trace',
+            integrations=[
+                DjangoIntegration(),
+                LoggingIntegration(
+                    level=logging.INFO,
+                    breadcrumb_level=logging.INFO,
+                    event_level=logging.ERROR,
+                ),
+            ],
+        )
+    except Exception:
+        pass
+
+
+_running_tests = 'test' in sys.argv
+if not DEBUG and SENTRY_DSN and not _running_tests:
+    init_sentry()
 

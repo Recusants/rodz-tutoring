@@ -60,18 +60,20 @@
       </div>
 
       <!-- Phone & Email Grid -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div style="display: grid; grid-template-columns: {% if contact.email_address %}1fr 1fr{% else %}1fr{% endif %}; gap: 14px;">
         <div class="dash-section" style="padding: 18px;">
           <div style="font-size: 18px; color: var(--blue); margin-bottom: 8px;"><i class="fa-solid fa-phone"></i></div>
           <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted);">Direct Telephone</div>
           <div style="font-size: 14px; font-weight: 800; color: var(--blue); margin-top: 2px;">{{ contact.phone_number }}</div>
         </div>
 
+        {% if contact.email_address %}
         <div class="dash-section" style="padding: 18px;">
           <div style="font-size: 18px; color: var(--blue); margin-bottom: 8px;"><i class="fa-solid fa-envelope"></i></div>
           <div style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--muted);">Inquiry Email</div>
           <div style="font-size: 13px; font-weight: 800; color: var(--blue); margin-top: 2px; word-break: break-all;">{{ contact.email_address }}</div>
         </div>
+        {% endif %}
       </div>
 
       <!-- Address & Operating Hours -->

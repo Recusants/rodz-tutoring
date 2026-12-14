@@ -147,13 +147,15 @@ jobs:
         env:
           DOCKER_USER: ${{ secrets.DOCKER_USERNAME || secrets.DOCKERHUB_USERNAME || secrets.DOCKER_USER }}
           DOCKER_PASS: ${{ secrets.DOCKER_TOKEN || secrets.DOCKER_PASSWORD || secrets.DOCKERHUB_TOKEN || secrets.DOCKERHUB_PASSWORD }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN || 'https://03ea109cbf6f47bf3ccf30b1d90ef987@o4511082333995008.ingest.us.sentry.io/4512577565163520' }}
+          SENTRY_BROWSER_DSN: ${{ secrets.SENTRY_BROWSER_DSN || 'https://abf5086a6db9b224edd01bfaacb51f05@o4511082333995008.ingest.us.sentry.io/4512577571586048' }}
           APP_DIR: "/home/${{ secrets.AWS_USER || 'ubuntu' }}/rodz-tutoring"
         with:
           host: ${{ secrets.AWS_HOST }}
           username: ${{ secrets.AWS_USER || 'ubuntu' }}
           key: ${{ secrets.AWS_SSH_PRIVATE_KEY || secrets.AWS_SSH_KEY }}
           port: ${{ secrets.AWS_PORT || 22 }}
-          envs: DOCKER_USER,DOCKER_PASS,APP_DIR
+          envs: DOCKER_USER,DOCKER_PASS,SENTRY_DSN,SENTRY_BROWSER_DSN,APP_DIR
           script: |
             set -e
             mkdir -p $APP_DIR
@@ -167,13 +169,44 @@ jobs:
               cp -f docker-compose.prod.yml docker-compose.yml
             fi
 
-            # Auto-configure .env.prod with the authenticated Docker Hub username
+            # Auto-configure .env.prod with the authenticated Docker Hub username and Sentry DSNs
             if [ -f ".env.prod" ]; then
               sed -i "s/yourdockerhubusername/$DOCKER_USER/g" .env.prod
               if grep -q "DOCKER_REGISTRY=" .env.prod; then
                 sed -i "s/^DOCKER_REGISTRY=.*/DOCKER_REGISTRY=$DOCKER_USER/" .env.prod
               else
                 echo "DOCKER_REGISTRY=$DOCKER_USER" >> .env.prod
+              fi
+
+              if [ -n "$SENTRY_DSN" ]; then
+                if grep -q "^SENTRY_DSN=" .env.prod; then
+                  sed -i "s|^SENTRY_DSN=.*|SENTRY_DSN=$SENTRY_DSN|" .env.prod
+                else
+                  echo "SENTRY_DSN=$SENTRY_DSN" >> .env.prod
+                fi
+                if grep -q "^SENTRY_KEY=" .env.prod; then
+                  sed -i "s|^SENTRY_KEY=.*|SENTRY_KEY=$SENTRY_DSN|" .env.prod
+                else
+                  echo "SENTRY_KEY=$SENTRY_DSN" >> .env.prod
+                fi
+              fi
+
+              if [ -n "$SENTRY_BROWSER_DSN" ]; then
+                if grep -q "^SENTRY_BROWSER_DSN=" .env.prod; then
+                  sed -i "s|^SENTRY_BROWSER_DSN=.*|SENTRY_BROWSER_DSN=$SENTRY_BROWSER_DSN|" .env.prod
+                else
+                  echo "SENTRY_BROWSER_DSN=$SENTRY_BROWSER_DSN" >> .env.prod
+                fi
+              fi
+
+              if ! grep -q "^SENTRY_ENVIRONMENT=" .env.prod; then
+                echo "SENTRY_ENVIRONMENT=production" >> .env.prod
+              fi
+              if ! grep -q "^SENTRY_TRACES_RATE=" .env.prod; then
+                echo "SENTRY_TRACES_RATE=0.1" >> .env.prod
+              fi
+              if ! grep -q "^SENTRY_PROFILES_RATE=" .env.prod; then
+                echo "SENTRY_PROFILES_RATE=0.05" >> .env.prod
               fi
             fi
 

@@ -38,16 +38,39 @@
         </a>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px;">
         {% for u_item in my_unlocked_items %}
-          <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: var(--radius-md); padding: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div style="background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: var(--radius-md); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
             <div>
-              <div style="font-size: 11px; color: #93c5fd; font-weight: 700;">{{ u_item.grade }} &bull; {{ u_item.subject.name }}</div>
-              <div style="font-size: 13px; font-weight: 700; color: #fff; margin-top: 2px; line-height: 1.3;">{{ u_item.title|truncatechars:34 }}</div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                <span style="font-size: 11px; color: #93c5fd; font-weight: 700;">{{ u_item.grade }} &bull; {{ u_item.subject.name }}</span>
+                {% if u_item.content_type == 'PDF' %}
+                  <span style="background: rgba(59, 130, 246, 0.25); color: #bfdbfe; border: 1px solid rgba(147, 197, 253, 0.4); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+                    <i class="fa-solid fa-file-pdf"></i> PDF
+                  </span>
+                {% elif u_item.content_type == 'VIDEO' %}
+                  <span style="background: rgba(236, 72, 153, 0.25); color: #fbcfe8; border: 1px solid rgba(249, 168, 212, 0.4); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+                    <i class="fa-solid fa-video"></i> VIDEO
+                  </span>
+                {% elif u_item.content_type == 'QUIZ' %}
+                  <span style="background: rgba(139, 92, 246, 0.28); color: #ddd6fe; border: 1px solid rgba(196, 181, 253, 0.45); font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 10px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;">
+                    <i class="fa-solid fa-list-check"></i> QUIZ
+                  </span>
+                {% endif %}
+              </div>
+              <div style="font-size: 13px; font-weight: 700; color: #fff; line-height: 1.4; word-break: break-word;">{{ u_item.title }}</div>
             </div>
-            <a href="{% url 'content_hub:view_content' u_item.slug %}" class="btn primary small" style="white-space: nowrap; padding: 6px 12px; font-size: 11px; background: #fbbf24; color: #78350f; border-color: #fbbf24; font-weight: 800;">
-              <i class="fa-solid fa-book-open-reader"></i> READ
-            </a>
+            <div>
+              <a href="{% url 'content_hub:view_content' u_item.slug %}" class="btn primary small" style="white-space: nowrap; padding: 6px 12px; font-size: 11px; background: #fbbf24; color: #78350f; border-color: #fbbf24; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;">
+                {% if u_item.content_type == 'VIDEO' %}
+                  <i class="fa-solid fa-circle-play"></i> WATCH VIDEO
+                {% elif u_item.content_type == 'QUIZ' %}
+                  <i class="fa-solid fa-list-check"></i> TAKE QUIZ
+                {% else %}
+                  <i class="fa-solid fa-book-open-reader"></i> READ PDF
+                {% endif %}
+              </a>
+            </div>
           </div>
         {% endfor %}
       </div>
@@ -210,7 +233,7 @@
       <div class="resource-card">
         <div class="resource-card-cover">
           {% if item.cover_svg_name %}
-            <img src="{% static 'assets/resource-covers/' %}{{ item.cover_svg_name }}" alt="{{ item.title }}">
+            <img src="{% static 'assets/resource-covers/' %}{{ item.cover_svg_name }}" alt="{{ item.title }}" onerror="this.onerror=null;this.src='{% static 'assets/resource-covers/caps-g12-maths.svg' %}';">
           {% else %}
             <img src="{% static 'assets/resource-covers/caps-g12-maths.svg' %}" alt="{{ item.title }}">
           {% endif %}
@@ -282,6 +305,14 @@
                   <i class="fa-solid fa-lock"></i> UNLOCK ({{ item.coin_price }})
                 </a>
               {% endif %}
+              {% if user.is_authenticated and user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser %}
+                <form method="POST" action="{% url 'content_hub:delete_resource' item.slug %}" class="delete-resource-form" data-title="{{ item.title }}" style="display: inline; margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn outline small" style="border-color: #dc2626; color: #dc2626; font-size: 11px; padding: 6px 10px; display: inline-flex; align-items: center; gap: 4px;" title="Delete Resource">
+                    <i class="fa-solid fa-trash"></i> Delete
+                  </button>
+                </form>
+              {% endif %}
             </div>
           </div>
         </div>
@@ -296,4 +327,34 @@
     {% endfor %}
   </div>
 </section>
+
+{% if user.is_authenticated and user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.delete-resource-form').forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const title = form.getAttribute('data-title') || 'this resource';
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Delete Resource?',
+          text: 'Are you sure you want to permanently delete "' + title + '"?',
+          showCancelButton: true,
+          confirmButtonColor: '#dc2626',
+          cancelButtonColor: '#64748b',
+          confirmButtonText: 'Yes, Delete'
+        }).then(function(result) {
+          if (result.isConfirmed) {
+            form.submit();
+          }
+        });
+      } else if (confirm('Are you sure you want to permanently delete "' + title + '"?')) {
+        form.submit();
+      }
+    });
+  });
+});
+</script>
+{% endif %}
 {% endblock %}

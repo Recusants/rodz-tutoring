@@ -21,7 +21,23 @@ def brand_context(request):
         'currency_symbol': system_wallet.currency_symbol,
         'transfer_fee_coins': system_wallet.transfer_fee_coins,
         'cashout_rate_per_coin': system_wallet.cashout_rate_per_coin,
+        'SENTRY_BROWSER_DSN': '' if settings.DEBUG else getattr(settings, 'SENTRY_BROWSER_DSN', ''),
+        'SENTRY_ENVIRONMENT': getattr(settings, 'SENTRY_ENVIRONMENT', 'production'),
+        'SENTRY_RELEASE': getattr(settings, 'SENTRY_RELEASE', ''),
+        'SENTRY_TRACES_SAMPLE_RATE': getattr(settings, 'SENTRY_TRACES_SAMPLE_RATE', 0.1),
+        'SENTRY_REPLAYS_SESSION_SAMPLE_RATE': getattr(settings, 'SENTRY_REPLAYS_SESSION_SAMPLE_RATE', 0.1),
+        'SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE': getattr(settings, 'SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE', 1.0),
+        'SENTRY_TRACE_META': '',
+        'SENTRY_BAGGAGE_META': '',
     }
+
+    if not settings.DEBUG and ctx['SENTRY_BROWSER_DSN']:
+        try:
+            import sentry_sdk
+            ctx['SENTRY_TRACE_META'] = sentry_sdk.get_traceparent() or ''
+            ctx['SENTRY_BAGGAGE_META'] = sentry_sdk.get_baggage() or ''
+        except Exception:
+            pass
 
     user = getattr(request, 'user', None)
     if user and user.is_authenticated:
