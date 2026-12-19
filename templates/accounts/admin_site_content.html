@@ -3,50 +3,92 @@
 
 {% block title %}Site Content CMS (About, Contact & How-To) | Rodz Admin{% endblock %}
 
-{% block content %}
-<section class="section" style="max-width: 1140px; margin: 30px auto; padding: 0 16px;">
+{% block extra_head %}
+<style>
+  .cms-sticky-header {
+    position: sticky;
+    top: -16px;
+    z-index: 40;
+    background: #f1f5f9;
+    padding: 12px 0 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .cms-sticky-bar {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cms-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cms-tabs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .cms-tab-btn {
+    padding: 7px 14px !important;
+    font-size: 12px !important;
+    font-weight: 800;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+{% endblock %}
 
-  <!-- Header Banner -->
-  <div class="dash-section" style="padding: 24px 28px; margin-bottom: 24px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-      <div>
-        <span class="badge" style="background: #ede9fe; color: #6d28d9; font-weight: 800; font-size: 11px; margin-bottom: 6px; display: inline-block;">
-          <i class="fa-solid fa-shield-halved"></i> ADMIN COMMAND CENTER
-        </span>
-        <h1 style="font-size: 26px; color: var(--blue); margin: 0 0 4px;">Site Content CMS</h1>
-        <p style="font-size: 13px; color: var(--muted); margin: 0;">
-          Update About Us story & metrics, Contact details & operating hours, and How-To guides in real-time.
-        </p>
+{% block content %}
+<section class="section" style="max-width: 1200px; margin: 0 auto; padding: 0;">
+
+  <!-- Sticky Top Header & Tabs (never scrolls away) -->
+  <div class="cms-sticky-header">
+    <div class="cms-sticky-bar">
+      <div class="cms-top-row">
+        <h2 style="font-size: 18px; color: var(--blue); margin: 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-pen-to-square" style="color: #4f46e5;"></i> Site Content CMS
+        </h2>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <a href="{% url 'about' %}" target="_blank" class="btn outline small" style="padding: 4px 9px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> About
+          </a>
+          <a href="{% url 'contact' %}" target="_blank" class="btn outline small" style="padding: 4px 9px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Contact
+          </a>
+          <a href="{% url 'how_to' %}" target="_blank" class="btn outline small" style="padding: 4px 9px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> How-To
+          </a>
+        </div>
       </div>
 
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <a href="{% url 'about' %}" target="_blank" class="btn outline small" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> Preview About
-        </a>
-        <a href="{% url 'contact' %}" target="_blank" class="btn outline small" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> Preview Contact
-        </a>
-        <a href="{% url 'how_to' %}" target="_blank" class="btn outline small" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> Preview How-To
-        </a>
+      <div class="cms-tabs-row">
+        <button type="button" class="cms-tab-btn active" data-tab="about-tab" style="border: none; background: var(--blue); color: #fff;">
+          <i class="fa-solid fa-landmark"></i> 1. About Us
+        </button>
+        <button type="button" class="cms-tab-btn" data-tab="contact-tab" style="border: 1px solid var(--line); background: #fff; color: var(--text);">
+          <i class="fa-solid fa-address-book"></i> 2. Contact &amp; Hours
+        </button>
+        <button type="button" class="cms-tab-btn" data-tab="howto-tab" style="border: 1px solid var(--line); background: #fff; color: var(--text);">
+          <i class="fa-solid fa-list-ol"></i> 3. How-To Guides
+        </button>
+        <button type="button" class="cms-tab-btn" data-tab="terms-tab" style="border: 1px solid var(--line); background: #fff; color: var(--text);">
+          <i class="fa-solid fa-scale-balanced"></i> 4. Terms &amp; Policies
+        </button>
       </div>
     </div>
-  </div>
-
-  <!-- Tab Buttons -->
-  <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; border-bottom: 2px solid var(--line); padding-bottom: 10px;">
-    <button type="button" class="cms-tab-btn active" data-tab="about-tab" style="padding: 10px 20px; font-size: 13px; font-weight: 800; border-radius: 6px; cursor: pointer; border: none; background: var(--blue); color: #fff; display: inline-flex; align-items: center; gap: 8px;">
-      <i class="fa-solid fa-landmark"></i> 1. About Us Content
-    </button>
-    <button type="button" class="cms-tab-btn" data-tab="contact-tab" style="padding: 10px 20px; font-size: 13px; font-weight: 800; border-radius: 6px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--text); display: inline-flex; align-items: center; gap: 8px;">
-      <i class="fa-solid fa-address-book"></i> 2. Contact & Hours
-    </button>
-    <button type="button" class="cms-tab-btn" data-tab="howto-tab" style="padding: 10px 20px; font-size: 13px; font-weight: 800; border-radius: 6px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--text); display: inline-flex; align-items: center; gap: 8px;">
-      <i class="fa-solid fa-list-ol"></i> 3. How-To Guide & Steps
-    </button>
-    <button type="button" class="cms-tab-btn" data-tab="terms-tab" style="padding: 10px 20px; font-size: 13px; font-weight: 800; border-radius: 6px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--text); display: inline-flex; align-items: center; gap: 8px;">
-      <i class="fa-solid fa-scale-balanced"></i> 4. Terms & Coin Policies
-    </button>
   </div>
 
   <!-- ==================== TAB 1: ABOUT US CONTENT ==================== -->

@@ -3,209 +3,214 @@
 
 {% block title %}User Accounts Control | Rodz Tutoring Admin{% endblock %}
 
+{% block extra_head %}
+<style>
+  .admin-compact-wrap { max-width: 1280px; margin: 0 auto; padding: 6px 0 24px; }
+  .admin-kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .admin-kpi-box { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: var(--shadow-sm); }
+  .admin-kpi-ico { width: 34px; height: 34px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .admin-kpi-lbl { font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+  .admin-kpi-val { font-size: 18px; font-weight: 900; line-height: 1.2; }
+  .admin-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 12px; }
+  .admin-toolbar { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--soft); border-bottom: 1px solid var(--line); }
+  .admin-tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+  .admin-tbl thead tr { background: #f8fafc; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .admin-tbl th { padding: 8px 12px; font-weight: 700; }
+  .admin-tbl td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .admin-tbl tbody tr:hover { background: #f8fafc; }
+  .tbl-act-btn { border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 5px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 11.5px; text-decoration: none; transition: all 0.14s ease; }
+  .tbl-act-btn:hover { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+  .swal-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .swal-field { text-align: left; margin-bottom: 10px; }
+  .swal-field label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+  .swal-field input, .swal-field select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; box-sizing: border-box; }
+  @media (max-width: 900px) { .admin-kpi-strip { grid-template-columns: repeat(2, 1fr); } .swal-grid-2 { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
 {% block content %}
-<section class="section" style="padding-top: 30px; max-width: 1250px; margin: 0 auto;">
-  <div class="section-heading">
-    <div class="eyebrow" style="color: var(--blue); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; margin-bottom: 8px;">ADMINISTRATIVE CONTROL CENTER</div>
-    <h2>USER ACCOUNTS & ROLE DIRECTORY</h2>
-    <p>Complete control of student, tutor, and administrator accounts, roles, passwords, wallets, and access.</p>
-    <div class="bar"></div>
+<div class="admin-compact-wrap">
+
+  <!-- Compact Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+    <div>
+      <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-users-gear" style="color: #4f46e5;"></i> User Accounts &amp; Role Directory
+      </h2>
+    </div>
+    <button type="button" class="btn primary small" onclick="openCreateUserModal()" style="padding: 7px 14px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; background: #16a34a; border-color: #16a34a;">
+      <i class="fa-solid fa-user-plus"></i> Add User
+    </button>
   </div>
 
-  <!-- KPI Overview Stat Cards -->
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 25px;">
-    <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 15px;">
-      <div style="width: 48px; height: 48px; border-radius: 12px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-        <i class="fa-solid fa-users"></i>
-      </div>
-      <div>
-        <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Total Users</div>
-        <div style="font-size: 24px; font-weight: 800; color: var(--blue);">{{ total_count }}</div>
-      </div>
+  <!-- Compact KPI Strip -->
+  <div class="admin-kpi-strip">
+    <div class="admin-kpi-box">
+      <div class="admin-kpi-ico" style="background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-users"></i></div>
+      <div><div class="admin-kpi-lbl">Total Users</div><div class="admin-kpi-val" style="color: var(--blue);">{{ total_count }}</div></div>
     </div>
-
-    <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 15px;">
-      <div style="width: 48px; height: 48px; border-radius: 12px; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-        <i class="fa-solid fa-user-graduate"></i>
-      </div>
-      <div>
-        <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Students</div>
-        <div style="font-size: 24px; font-weight: 800; color: #15803d;">{{ student_count }}</div>
-      </div>
+    <div class="admin-kpi-box">
+      <div class="admin-kpi-ico" style="background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-user-graduate"></i></div>
+      <div><div class="admin-kpi-lbl">Students</div><div class="admin-kpi-val" style="color: #15803d;">{{ student_count }}</div></div>
     </div>
-
-    <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 15px;">
-      <div style="width: 48px; height: 48px; border-radius: 12px; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-        <i class="fa-solid fa-chalkboard-user"></i>
-      </div>
-      <div>
-        <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Tutors</div>
-        <div style="font-size: 24px; font-weight: 800; color: #b45309;">{{ tutor_count }}</div>
-      </div>
+    <div class="admin-kpi-box">
+      <div class="admin-kpi-ico" style="background: #fef3c7; color: #d97706;"><i class="fa-solid fa-chalkboard-user"></i></div>
+      <div><div class="admin-kpi-lbl">Tutors</div><div class="admin-kpi-val" style="color: #b45309;">{{ tutor_count }}</div></div>
     </div>
-
-    <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 15px;">
-      <div style="width: 48px; height: 48px; border-radius: 12px; background: #ede9fe; color: #7c3aed; display: flex; align-items: center; justify-content: center; font-size: 22px;">
-        <i class="fa-solid fa-shield-halved"></i>
-      </div>
-      <div>
-        <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Admins</div>
-        <div style="font-size: 24px; font-weight: 800; color: #6d28d9;">{{ admin_count }}</div>
-      </div>
+    <div class="admin-kpi-box">
+      <div class="admin-kpi-ico" style="background: #ede9fe; color: #7c3aed;"><i class="fa-solid fa-shield-halved"></i></div>
+      <div><div class="admin-kpi-lbl">Admins</div><div class="admin-kpi-val" style="color: #6d28d9;">{{ admin_count }}</div></div>
     </div>
   </div>
 
-  <!-- Search & Filter Controls -->
-  <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 25px; box-shadow: var(--shadow-sm);">
-    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px;">
-      <!-- Role Filter Tabs -->
-      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-        <a href="?role=ALL{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" 
-           class="btn {% if role_filter == 'ALL' %}primary{% else %}outline{% endif %} small">
-          All Users
-        </a>
-        <a href="?role=STUDENT{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" 
-           class="btn {% if role_filter == 'STUDENT' %}primary{% else %}outline{% endif %} small">
-          <i class="fa-solid fa-user-graduate"></i> Students
-        </a>
-        <a href="?role=TUTOR{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" 
-           class="btn {% if role_filter == 'TUTOR' %}primary{% else %}outline{% endif %} small">
-          <i class="fa-solid fa-chalkboard-user"></i> Tutors
-        </a>
-        <a href="?role=ADMIN{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" 
-           class="btn {% if role_filter == 'ADMIN' %}primary{% else %}outline{% endif %} small">
-          <i class="fa-solid fa-shield-halved"></i> Admins
-        </a>
+  <!-- Table Card with Integrated Filter Toolbar -->
+  <div class="admin-card">
+    <div class="admin-toolbar">
+      <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+        <a href="?role=ALL{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'ALL' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">All</a>
+        <a href="?role=STUDENT{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'STUDENT' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Students</a>
+        <a href="?role=TUTOR{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'TUTOR' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Tutors</a>
+        <a href="?role=ADMIN{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'ADMIN' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Admins</a>
       </div>
 
-      <!-- Action Button: Create New Account -->
-      <a href="{% url 'accounts:admin_user_create' %}" class="btn primary small" style="display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-user-plus"></i> CREATE NEW ACCOUNT
-      </a>
-    </div>
-
-    <!-- Secondary Filter Bar (Search + Grade Dropdown + Status Dropdown) -->
-    <form method="GET" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--line);">
-      <input type="hidden" name="role" value="{{ role_filter }}">
-
-      <!-- Search Input -->
-      <div style="flex-grow: 1; min-width: 240px;">
-        <input type="text" name="q" value="{{ search_q }}" placeholder="Search by name, email, or phone number..." class="input-control" style="font-size: 13px; width: 100%;">
-      </div>
-
-      <!-- Grade Filter -->
-      <div style="min-width: 150px;">
-        <select name="grade" class="input-control" style="font-size: 13px; width: 100%;" onchange="this.form.submit()">
+      <form method="GET" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+        <input type="hidden" name="role" value="{{ role_filter }}">
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search name, email, phone..." class="input-control" style="padding: 5px 10px; font-size: 12px; width: 210px; height: 30px;">
+        <select name="grade" class="input-control" style="padding: 4px 8px; font-size: 11.5px; width: 125px; height: 30px;" onchange="this.form.submit()">
           <option value="ALL" {% if grade_filter == 'ALL' %}selected{% endif %}>All Grades</option>
           {% for code, label in grade_choices %}
             <option value="{{ code }}" {% if grade_filter == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
-      </div>
-
-      <!-- Status Filter -->
-      <div style="min-width: 140px;">
-        <select name="status" class="input-control" style="font-size: 13px; width: 100%;" onchange="this.form.submit()">
-          <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Statuses</option>
+        <select name="status" class="input-control" style="padding: 4px 8px; font-size: 11.5px; width: 115px; height: 30px;" onchange="this.form.submit()">
+          <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Status</option>
           <option value="ACTIVE" {% if status_filter == 'ACTIVE' %}selected{% endif %}>Active</option>
           <option value="SUSPENDED" {% if status_filter == 'SUSPENDED' %}selected{% endif %}>Suspended</option>
         </select>
-      </div>
+        <button type="submit" class="btn outline small" style="padding: 4px 10px; font-size: 11px; height: 30px;">Go</button>
+        {% if search_q or grade_filter != 'ALL' or status_filter != 'ALL' %}
+          <a href="{% url 'accounts:admin_user_list' %}?role={{ role_filter }}" class="btn outline small" style="padding: 4px 8px; font-size: 11px; height: 30px; color: var(--muted);">Reset</a>
+        {% endif %}
+      </form>
+    </div>
 
-      <button type="submit" class="btn outline small">Filter</button>
-      {% if search_q or grade_filter != 'ALL' or status_filter != 'ALL' %}
-        <a href="{% url 'accounts:admin_user_list' %}?role={{ role_filter }}" class="btn outline small" style="color: var(--muted);">Reset</a>
-      {% endif %}
-    </form>
-  </div>
-
-  <!-- Accounts Table -->
-  <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);">
     {% if users %}
       <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+        <table class="admin-tbl">
           <thead>
-            <tr style="background: var(--soft); color: var(--blue); border-bottom: 2px solid var(--line);">
-              <th style="padding: 14px 16px;">User Details</th>
-              <th style="padding: 14px 16px;">Grade & Curriculum</th>
-              <th style="padding: 14px 16px;">Assigned Roles</th>
-              <th style="padding: 14px 16px;">Wallet Coins</th>
-              <th style="padding: 14px 16px;">Status</th>
-              <th style="padding: 14px 16px;">Joined</th>
-              <th style="padding: 14px 16px; text-align: right;">Action</th>
+            <tr>
+              <th>User</th>
+              <th>Grade / Curr</th>
+              <th>Roles</th>
+              <th>Coins</th>
+              <th>Status</th>
+              <th>Joined</th>
+              <th style="text-align: right;">Actions</th>
             </tr>
           </thead>
           <tbody>
             {% for u in users %}
-              <tr style="border-bottom: 1px solid var(--line); {% if not u.is_active %}background: #fff1f2;{% endif %}">
-                <!-- User Details -->
-                <td style="padding: 14px 16px;">
-                  <div style="font-weight: 700; color: var(--text);">{{ u.full_name|default:"(No name provided)" }}</div>
-                  <div style="font-size: 12px; color: var(--blue); font-weight: 600;">{{ u.email }}</div>
-                  {% if u.phone_number %}
-                    <div style="font-size: 11px; color: #16a34a; margin-top: 2px; display: inline-flex; align-items: center; gap: 4px;">
-                      <i class="fa-brands fa-whatsapp"></i> {{ u.phone_number }}
+              <tr style="{% if not u.is_active %}background: #fff1f2;{% endif %}">
+                <td>
+                  <div style="display: flex; align-items: center; gap: 9px;">
+                    <img src="{{ u.avatar_url }}" alt="" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                    <div>
+                      <div style="font-weight: 700; color: var(--text);">{{ u.full_name|default:"(No name)" }}</div>
+                      <div style="font-size: 11px; color: var(--blue);">{{ u.email }}</div>
                     </div>
-                  {% endif %}
+                  </div>
                 </td>
-
-                <!-- Grade & Curriculum -->
-                <td style="padding: 14px 16px;">
-                  <div style="font-weight: 700;">{{ u.grade|default:"Not specified" }}</div>
-                  <div style="font-size: 11px; color: var(--muted);">{{ u.curriculum }}</div>
+                <td style="white-space: nowrap;">
+                  <span style="font-weight: 700;">{{ u.grade|default:"—" }}</span>
+                  <div style="font-size: 10.5px; color: var(--muted);">{{ u.curriculum }}</div>
                 </td>
-
-                <!-- Roles -->
-                <td style="padding: 14px 16px;">
-                  <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                    {% if u.is_admin_role or u.is_staff or u.is_superuser %}
-                      <span style="background: #ede9fe; color: #6d28d9; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 12px; border: 1px solid #ddd6fe;">
-                        <i class="fa-solid fa-shield-halved"></i> Admin
-                      </span>
+                <td>
+                  <div style="display: flex; gap: 3px; flex-wrap: wrap;">
+                    {% if u.is_admin_role or u.is_superuser %}
+                      <span class="badge" style="background: #ede9fe; color: #6d28d9; font-size: 9.5px; padding: 2px 6px;">Admin</span>
                     {% endif %}
                     {% if u.is_tutor %}
-                      <span style="background: #fef3c7; color: #b45309; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 12px; border: 1px solid #fde68a;">
-                        <i class="fa-solid fa-chalkboard-user"></i> Tutor
-                      </span>
+                      <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 9.5px; padding: 2px 6px;">Tutor</span>
                     {% endif %}
                     {% if u.is_student %}
-                      <span style="background: #dcfce7; color: #15803d; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 12px; border: 1px solid #bbf7d0;">
-                        <i class="fa-solid fa-user-graduate"></i> Student
-                      </span>
+                      <span class="badge" style="background: #dcfce7; color: #166534; font-size: 9.5px; padding: 2px 6px;">Student</span>
                     {% endif %}
                   </div>
                 </td>
-
-                <!-- Wallet Coins -->
-                <td style="padding: 14px 16px;">
-                  <span style="font-weight: 800; color: #b45309; font-size: 13px; display: inline-flex; align-items: center; gap: 5px;">
-                    <i class="fa-solid fa-coins"></i> {{ u.wallet.coins|default:0 }}
-                  </span>
+                <td style="font-weight: 800; color: var(--blue); white-space: nowrap;">
+                  <i class="fa-solid fa-coins" style="color: var(--gold);"></i> {{ u.wallet.coins|default:0 }}
                 </td>
-
-                <!-- Status -->
-                <td style="padding: 14px 16px;">
+                <td style="white-space: nowrap;">
                   {% if u.is_active %}
-                    <span style="background: #dcfce7; color: #166534; font-weight: 800; font-size: 11px; padding: 3px 8px; border-radius: 12px;">
-                      <i class="fa-solid fa-circle-check"></i> Active
-                    </span>
+                    <span style="color: #15803d; font-weight: 700; font-size: 11px;"><i class="fa-solid fa-circle-check"></i> Active</span>
                   {% else %}
-                    <span style="background: #fee2e2; color: #991b1b; font-weight: 800; font-size: 11px; padding: 3px 8px; border-radius: 12px;">
-                      <i class="fa-solid fa-ban"></i> Suspended
-                    </span>
+                    <span style="color: #dc2626; font-weight: 700; font-size: 11px;"><i class="fa-solid fa-ban"></i> Suspended</span>
                   {% endif %}
                 </td>
-
-                <!-- Date Joined -->
-                <td style="padding: 14px 16px; font-size: 11px; color: var(--muted); white-space: nowrap;">
-                  {{ u.date_joined|date:"d M Y" }}
-                </td>
-
-                <!-- Action -->
-                <td style="padding: 14px 16px; text-align: right; white-space: nowrap;">
-                  <a href="{% url 'accounts:admin_user_detail' u.id %}" class="btn primary small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;">
-                    <i class="fa-solid fa-sliders"></i> Control &rarr;
-                  </a>
+                <td style="white-space: nowrap; color: var(--muted); font-size: 11px;">{{ u.date_joined|date:"d M Y" }}</td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <div style="display: inline-flex; gap: 4px; align-items: center;">
+                    <button type="button" class="tbl-act-btn" title="View Details"
+                      onclick="openUserDetailModal({
+                        id: '{{ u.id }}',
+                        name: '{{ u.full_name|default:""|escapejs }}',
+                        email: '{{ u.email|escapejs }}',
+                        phone: '{{ u.phone_number|default:""|escapejs }}',
+                        grade: '{{ u.grade|default:""|escapejs }}',
+                        curriculum: '{{ u.curriculum|default:""|escapejs }}',
+                        guardian_name: '{{ u.guardian_name|default:""|escapejs }}',
+                        guardian_rel: '{{ u.guardian_relationship|default:""|escapejs }}',
+                        guardian_phone: '{{ u.guardian_phone|default:""|escapejs }}',
+                        guardian_email: '{{ u.guardian_email|default:""|escapejs }}',
+                        roles: '{{ u.roles_display|escapejs }}',
+                        coins: '{{ u.wallet.coins|default:0 }}',
+                        active: {{ u.is_active|yesno:'true,false' }},
+                        joined: '{{ u.date_joined|date:"d M Y H:i" }}',
+                        avatar: '{{ u.avatar_url|escapejs }}',
+                        detailUrl: '{% url "accounts:admin_user_detail" u.id %}'
+                      })">
+                      <i class="fa-regular fa-eye"></i>
+                    </button>
+                    <button type="button" class="tbl-act-btn" title="Edit Profile & Roles"
+                      onclick="openEditUserModal({
+                        id: '{{ u.id }}',
+                        email: '{{ u.email|escapejs }}',
+                        name: '{{ u.full_name|default:""|escapejs }}',
+                        phone: '{{ u.phone_number|default:""|escapejs }}',
+                        grade: '{{ u.grade|default:""|escapejs }}',
+                        curriculum: '{{ u.curriculum|default:"Caps"|escapejs }}',
+                        guardian_name: '{{ u.guardian_name|default:""|escapejs }}',
+                        guardian_rel: '{{ u.guardian_relationship|default:""|escapejs }}',
+                        guardian_phone: '{{ u.guardian_phone|default:""|escapejs }}',
+                        guardian_email: '{{ u.guardian_email|default:""|escapejs }}',
+                        tutor_status: '{{ u.tutor_status|default:"NONE"|escapejs }}',
+                        is_student: {{ u.is_student|yesno:'true,false' }},
+                        is_tutor: {{ u.is_tutor|yesno:'true,false' }},
+                        is_admin_role: {{ u.is_admin_role|yesno:'true,false' }},
+                        is_staff: {{ u.is_staff|yesno:'true,false' }},
+                        is_active: {{ u.is_active|yesno:'true,false' }},
+                        url: '{% url "accounts:admin_user_detail" u.id %}'
+                      })">
+                      <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" class="tbl-act-btn" title="Adjust Coins"
+                      onclick="openWalletModal('{% url "accounts:admin_user_detail" u.id %}', '{{ u.email|escapejs }}', '{{ u.wallet.coins|default:0 }}')">
+                      <i class="fa-solid fa-coins" style="color: #d97706;"></i>
+                    </button>
+                    <button type="button" class="tbl-act-btn" title="Reset Password"
+                      onclick="openPasswordModal('{% url "accounts:admin_user_detail" u.id %}', '{{ u.email|escapejs }}')">
+                      <i class="fa-solid fa-key" style="color: #4f46e5;"></i>
+                    </button>
+                    {% if u != user %}
+                      <button type="button" class="tbl-act-btn" title="{% if u.is_active %}Suspend{% else %}Activate{% endif %} Account"
+                        onclick="toggleUserStatus('{% url "accounts:admin_user_detail" u.id %}', '{{ u.email|escapejs }}', {{ u.is_active|yesno:'true,false' }})">
+                        <i class="fa-solid {% if u.is_active %}fa-ban{% else %}fa-circle-check{% endif %}" style="color: {% if u.is_active %}#dc2626{% else %}#16a34a{% endif %};"></i>
+                      </button>
+                    {% endif %}
+                    <a href="{% url 'accounts:admin_user_detail' u.id %}" class="tbl-act-btn" title="Full Account Page">
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                  </div>
                 </td>
               </tr>
             {% endfor %}
@@ -213,19 +218,264 @@
         </table>
       </div>
     {% else %}
-      <div style="text-align: center; padding: 60px 20px;">
-        <i class="fa-solid fa-user-slash" style="font-size: 38px; color: var(--muted); margin-bottom: 12px; display: block;"></i>
-        <h3>No accounts found matching filter criteria</h3>
-        <p style="color: var(--muted); font-size: 13px; margin: 6px 0 16px;">Try adjusting your search query, grade, or role filter.</p>
-        <a href="{% url 'accounts:admin_user_list' %}" class="btn outline small">View All Accounts</a>
+      <div style="padding: 36px; text-align: center; color: var(--muted); font-size: 13px;">
+        No user accounts matched your filters.
       </div>
     {% endif %}
   </div>
+</div>
 
-  <div style="margin-top: 25px;">
-    <a href="{% url 'accounts:dashboard' %}" class="btn outline small">
-      <i class="fa-solid fa-arrow-left"></i> Back to Dashboard
-    </a>
-  </div>
-</section>
+<script>
+  function postAdminAjax(url, formData) {
+    formData.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
+    formData.append('is_ajax', '1');
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      body: formData
+    }).then(r => r.json());
+  }
+
+  function openUserDetailModal(u) {
+    const guardianHtml = u.guardian_name || u.guardian_phone
+      ? `<tr><td style="color:#64748b;font-weight:700;">Guardian</td><td>${u.guardian_name || '—'} ${u.guardian_rel ? '(' + u.guardian_rel + ')' : ''}<br><small>${u.guardian_phone || ''} ${u.guardian_email ? '• ' + u.guardian_email : ''}</small></td></tr>`
+      : '';
+    Swal.fire({
+      title: '',
+      width: 520,
+      html: `
+        <div style="text-align:left;">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
+            <img src="${u.avatar}" style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #4f46e5;">
+            <div>
+              <div style="font-size:16px;font-weight:800;color:#0f172a;">${u.name || '(No name)'}</div>
+              <div style="font-size:12px;color:#2563eb;font-weight:600;">${u.email}</div>
+              <div style="font-size:11px;color:#64748b;margin-top:2px;">${u.roles} &bull; ${u.active ? '<span style="color:#16a34a;font-weight:700;">Active</span>' : '<span style="color:#dc2626;font-weight:700;">Suspended</span>'}</div>
+            </div>
+          </div>
+          <table style="width:100%;font-size:12.5px;border-collapse:collapse;">
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;width:34%;">Phone</td><td>${u.phone || '—'}</td></tr>
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Grade / Curr</td><td>${u.grade || '—'} (${u.curriculum || '—'})</td></tr>
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Wallet Balance</td><td style="font-weight:800;color:#b45309;">${u.coins} Coins</td></tr>
+            ${guardianHtml}
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Joined</td><td>${u.joined}</td></tr>
+          </table>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Open Full Control Page',
+      cancelButtonText: 'Close',
+      confirmButtonColor: '#4f46e5'
+    }).then(res => {
+      if (res.isConfirmed) window.location.href = u.detailUrl;
+    });
+  }
+
+  function openCreateUserModal() {
+    Swal.fire({
+      title: 'Create New User Account',
+      width: 560,
+      html: `
+        <div class="swal-grid-2">
+          <div class="swal-field"><label>Email Address *</label><input id="cuEmail" type="email" placeholder="user@example.com"></div>
+          <div class="swal-field"><label>Full Name *</label><input id="cuName" type="text" placeholder="Full Name"></div>
+        </div>
+        <div class="swal-grid-2">
+          <div class="swal-field"><label>Phone / WhatsApp</label><input id="cuPhone" type="text" placeholder="+27 74 000 0000"></div>
+          <div class="swal-field"><label>Initial Password *</label><input id="cuPass" type="password" placeholder="Min 6 characters"></div>
+        </div>
+        <div class="swal-grid-2">
+          <div class="swal-field"><label>Grade</label>
+            <select id="cuGrade">
+              <option value="Grade 7">Grade 7</option><option value="Grade 8">Grade 8</option><option value="Grade 9">Grade 9</option>
+              <option value="Grade 10">Grade 10</option><option value="Grade 11">Grade 11</option><option value="Grade 12" selected>Grade 12</option>
+              <option value="Alumni/Other">Alumni / Other</option>
+            </select>
+          </div>
+          <div class="swal-field"><label>Initial Coins</label><input id="cuCoins" type="number" min="0" value="50"></div>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-start;font-size:12px;margin-top:6px;padding:10px;background:#f8fafc;border-radius:6px;">
+          <label><input type="checkbox" id="cuStudent" checked> Student</label>
+          <label><input type="checkbox" id="cuTutor"> Tutor</label>
+          <label><input type="checkbox" id="cuAdmin"> Admin</label>
+          <label><input type="checkbox" id="cuStaff"> Staff</label>
+          <label><input type="checkbox" id="cuActive" checked> Active</label>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Create Account',
+      confirmButtonColor: '#16a34a',
+      preConfirm: () => {
+        const email = document.getElementById('cuEmail').value.trim();
+        const name = document.getElementById('cuName').value.trim();
+        const pass = document.getElementById('cuPass').value;
+        if (!email || !pass) { Swal.showValidationMessage('Email and Password are required.'); return false; }
+        const fd = new FormData();
+        fd.append('email', email);
+        fd.append('full_name', name);
+        fd.append('phone_number', document.getElementById('cuPhone').value.trim());
+        fd.append('password', pass);
+        fd.append('grade', document.getElementById('cuGrade').value);
+        fd.append('curriculum', 'Caps');
+        fd.append('initial_coins', document.getElementById('cuCoins').value || '0');
+        if (document.getElementById('cuStudent').checked) fd.append('is_student', 'on');
+        if (document.getElementById('cuTutor').checked) fd.append('is_tutor', 'on');
+        if (document.getElementById('cuAdmin').checked) fd.append('is_admin_role', 'on');
+        if (document.getElementById('cuStaff').checked) fd.append('is_staff', 'on');
+        if (document.getElementById('cuActive').checked) fd.append('is_active', 'on');
+        return postAdminAjax('{% url "accounts:admin_user_create" %}', fd).then(data => {
+          if (data.status !== 'success') { Swal.showValidationMessage(data.message || 'Could not create user.'); return false; }
+          return data;
+        });
+      }
+    }).then(r => {
+      if (r.isConfirmed) Swal.fire({ icon: 'success', title: 'User Created', text: r.value.message, confirmButtonColor: '#16a34a' }).then(() => window.location.reload());
+    });
+  }
+
+  function openEditUserModal(u) {
+    Swal.fire({
+      title: 'Edit User',
+      width: 580,
+      html: `
+        <div class="swal-grid-2">
+          <div class="swal-field"><label>Email *</label><input id="euEmail" type="email" value="${u.email}"></div>
+          <div class="swal-field"><label>Full Name</label><input id="euName" type="text" value="${u.name}"></div>
+        </div>
+        <div class="swal-grid-2">
+          <div class="swal-field"><label>Phone</label><input id="euPhone" type="text" value="${u.phone}"></div>
+          <div class="swal-field"><label>Grade</label>
+            <select id="euGrade">
+              ${['Grade 7','Grade 8','Grade 9','Grade 10','Grade 11','Grade 12','Alumni/Other'].map(g => `<option value="${g}" ${u.grade===g?'selected':''}>${g}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="swal-grid-2">
+          <div class="swal-field"><label>Guardian Name</label><input id="euGName" type="text" value="${u.guardian_name}"></div>
+          <div class="swal-field"><label>Guardian Phone</label><input id="euGPhone" type="text" value="${u.guardian_phone}"></div>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-start;font-size:12px;margin-top:6px;padding:10px;background:#f8fafc;border-radius:6px;">
+          <label><input type="checkbox" id="euStudent" ${u.is_student?'checked':''}> Student</label>
+          <label><input type="checkbox" id="euTutor" ${u.is_tutor?'checked':''}> Tutor</label>
+          <label><input type="checkbox" id="euAdmin" ${u.is_admin_role?'checked':''}> Admin</label>
+          <label><input type="checkbox" id="euStaff" ${u.is_staff?'checked':''}> Staff</label>
+          <label><input type="checkbox" id="euActive" ${u.is_active?'checked':''}> Active</label>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Save Changes',
+      confirmButtonColor: '#4f46e5',
+      preConfirm: () => {
+        const fd = new FormData();
+        fd.append('action', 'edit_profile');
+        fd.append('email', document.getElementById('euEmail').value.trim());
+        fd.append('full_name', document.getElementById('euName').value.trim());
+        fd.append('phone_number', document.getElementById('euPhone').value.trim());
+        fd.append('grade', document.getElementById('euGrade').value);
+        fd.append('curriculum', u.curriculum || 'Caps');
+        fd.append('tutor_status', u.tutor_status || 'NONE');
+        fd.append('guardian_name', document.getElementById('euGName').value.trim());
+        fd.append('guardian_relationship', u.guardian_rel || '');
+        fd.append('guardian_phone', document.getElementById('euGPhone').value.trim());
+        fd.append('guardian_email', u.guardian_email || '');
+        if (document.getElementById('euStudent').checked) fd.append('is_student', 'on');
+        if (document.getElementById('euTutor').checked) fd.append('is_tutor', 'on');
+        if (document.getElementById('euAdmin').checked) fd.append('is_admin_role', 'on');
+        if (document.getElementById('euStaff').checked) fd.append('is_staff', 'on');
+        if (document.getElementById('euActive').checked) fd.append('is_active', 'on');
+        return postAdminAjax(u.url, fd).then(data => {
+          if (data.status !== 'success') { Swal.showValidationMessage(data.message || 'Update failed.'); return false; }
+          return data;
+        });
+      }
+    }).then(r => {
+      if (r.isConfirmed) Swal.fire({ icon: 'success', title: 'Updated', text: r.value.message, confirmButtonColor: '#16a34a' }).then(() => window.location.reload());
+    });
+  }
+
+  function openWalletModal(url, email, currentCoins) {
+    Swal.fire({
+      title: 'Adjust Coin Wallet',
+      html: `
+        <div style="font-size:12px;color:#64748b;margin-bottom:12px;">${email} &bull; Current Balance: <b>${currentCoins} coins</b></div>
+        <div class="swal-grid-2">
+          <div class="swal-field"><label>Action</label><select id="waType"><option value="CREDIT">Credit (+ Add)</option><option value="DEBIT">Debit (- Deduct)</option></select></div>
+          <div class="swal-field"><label>Coins *</label><input id="waCoins" type="number" min="1" value="50"></div>
+        </div>
+        <div class="swal-field"><label>Reason / Note</label><input id="waDesc" type="text" placeholder="e.g. Manual top-up or bonus"></div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Apply Adjustment',
+      confirmButtonColor: '#d97706',
+      preConfirm: () => {
+        const coins = document.getElementById('waCoins').value;
+        if (!coins || Number(coins) < 1) { Swal.showValidationMessage('Enter a valid coin amount.'); return false; }
+        const fd = new FormData();
+        fd.append('action', 'adjust_wallet');
+        fd.append('action_type', document.getElementById('waType').value);
+        fd.append('coins', coins);
+        fd.append('description', document.getElementById('waDesc').value.trim());
+        return postAdminAjax(url, fd).then(data => {
+          if (data.status !== 'success') { Swal.showValidationMessage(data.message || 'Adjustment failed.'); return false; }
+          return data;
+        });
+      }
+    }).then(r => {
+      if (r.isConfirmed) Swal.fire({ icon: 'success', title: 'Wallet Updated', text: r.value.message, confirmButtonColor: '#16a34a' }).then(() => window.location.reload());
+    });
+  }
+
+  function openPasswordModal(url, email) {
+    Swal.fire({
+      title: 'Reset User Password',
+      html: `
+        <div style="font-size:12px;color:#64748b;margin-bottom:12px;">Set a new password for <b>${email}</b></div>
+        <div class="swal-field"><label>New Password *</label><input id="pwNew1" type="password" placeholder="Min 6 characters"></div>
+        <div class="swal-field"><label>Confirm Password *</label><input id="pwNew2" type="password" placeholder="Repeat password"></div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Update Password',
+      confirmButtonColor: '#4f46e5',
+      preConfirm: () => {
+        const p1 = document.getElementById('pwNew1').value;
+        const p2 = document.getElementById('pwNew2').value;
+        if (!p1 || p1.length < 6) { Swal.showValidationMessage('Password must be at least 6 characters.'); return false; }
+        if (p1 !== p2) { Swal.showValidationMessage('Passwords do not match.'); return false; }
+        const fd = new FormData();
+        fd.append('action', 'direct_password');
+        fd.append('new_password', p1);
+        fd.append('confirm_password', p2);
+        return postAdminAjax(url, fd).then(data => {
+          if (data.status !== 'success') { Swal.showValidationMessage(data.message || 'Password reset failed.'); return false; }
+          return data;
+        });
+      }
+    }).then(r => {
+      if (r.isConfirmed) Swal.fire({ icon: 'success', title: 'Password Updated', text: r.value.message, confirmButtonColor: '#16a34a' });
+    });
+  }
+
+  function toggleUserStatus(url, email, isActive) {
+    Swal.fire({
+      title: isActive ? 'Suspend Account?' : 'Reactivate Account?',
+      html: `${isActive ? 'Suspend' : 'Reactivate'} <b>${email}</b>?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: isActive ? 'Yes, Suspend' : 'Yes, Reactivate',
+      confirmButtonColor: isActive ? '#dc2626' : '#16a34a'
+    }).then(res => {
+      if (res.isConfirmed) {
+        const fd = new FormData();
+        fd.append('action', 'toggle_status');
+        postAdminAjax(url, fd).then(data => {
+          if (data.status === 'success') {
+            Swal.fire({ icon: 'success', title: 'Done', text: data.message, confirmButtonColor: '#16a34a' }).then(() => window.location.reload());
+          } else {
+            Swal.fire({ icon: 'error', title: 'Error', text: data.message });
+          }
+        });
+      }
+    });
+  }
+</script>
 {% endblock %}

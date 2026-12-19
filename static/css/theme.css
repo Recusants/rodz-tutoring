@@ -188,6 +188,62 @@ body.admin-mode-ui {
   background: rgba(99, 102, 241, 0.25);
   color: #ffffff;
 }
+.admin-sidebar-search {
+  position: relative;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.admin-search-icon {
+  position: absolute;
+  left: 19px;
+  font-size: 11px;
+  color: #64748b;
+  cursor: pointer;
+}
+.admin-search-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 7px;
+  color: #f8fafc;
+  font-size: 12px;
+  padding: 6px 26px 6px 28px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.admin-search-input::placeholder {
+  color: #64748b;
+}
+.admin-search-input:focus {
+  border-color: #6366f1;
+  background: rgba(255, 255, 255, 0.1);
+}
+.admin-search-clear {
+  position: absolute;
+  right: 15px;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.admin-search-clear:hover {
+  color: #ffffff;
+}
+.admin-search-empty {
+  text-align: center;
+  color: #64748b;
+  font-size: 11.5px;
+  padding: 18px 10px;
+}
 .admin-sidebar-nav {
   flex: 1;
   overflow-y: auto;
@@ -277,8 +333,22 @@ body.admin-mode-ui {
 }
 .admin-app-shell.sidebar-collapsed .admin-brand-text,
 .admin-app-shell.sidebar-collapsed .admin-nav-group-label,
-.admin-app-shell.sidebar-collapsed .admin-nav-item span {
-  display: none;
+.admin-app-shell.sidebar-collapsed .admin-nav-item span,
+.admin-app-shell.sidebar-collapsed .admin-search-input,
+.admin-app-shell.sidebar-collapsed .admin-search-clear {
+  display: none !important;
+}
+.admin-app-shell.sidebar-collapsed .admin-sidebar-search {
+  justify-content: center;
+  padding: 10px 0;
+}
+.admin-app-shell.sidebar-collapsed .admin-search-icon {
+  position: static;
+  font-size: 13px;
+  color: #94a3b8;
+}
+.admin-app-shell.sidebar-collapsed .admin-search-icon:hover {
+  color: #ffffff;
 }
 .admin-app-shell.sidebar-collapsed .admin-sidebar-header {
   justify-content: center;
@@ -293,6 +363,42 @@ body.admin-mode-ui {
 .admin-app-shell.sidebar-collapsed .admin-nav-item {
   justify-content: center;
   padding: 10px 0;
+}
+
+/* Styled Floating Tooltip for Collapsed Sidebar Rail */
+.admin-sidebar-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(129, 140, 248, 0.55);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.35);
+  white-space: nowrap;
+  transform: translate(4px, -50%);
+  opacity: 0;
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.admin-sidebar-tooltip::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: #0f172a;
+  border-left: 1px solid rgba(129, 140, 248, 0.55);
+  border-bottom: 1px solid rgba(129, 140, 248, 0.55);
+  transform: translateY(-50%) rotate(45deg);
+}
+.admin-sidebar-tooltip.visible {
+  opacity: 1;
+  transform: translate(0, -50%);
 }
 
 /* Right Workspace Column */
@@ -413,12 +519,14 @@ body.admin-mode-ui {
 }
 
 /* Pinned Compact Admin App Footer */
-.admin-app-footer {
-  height: 36px;
+footer.admin-app-footer {
+  height: 34px;
+  min-height: 34px;
   flex-shrink: 0;
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
   padding: 0 20px;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1570,7 +1678,7 @@ textarea.input-control {
 /* ========================================================
    FOOTER
    ======================================================== */
-footer {
+footer:not(.admin-app-footer) {
   background: var(--blue2);
   color: #fff;
   padding: 50px 5% 20px;

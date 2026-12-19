@@ -471,6 +471,7 @@ def admin_course_approvals_view(request):
         action = request.POST.get('action')
         course_id = request.POST.get('course_id')
         notes = request.POST.get('admin_notes', '').strip()
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
 
         course = get_object_or_404(Course, id=course_id)
 
@@ -482,7 +483,10 @@ def admin_course_approvals_view(request):
                 course.admin_notes = notes
             course.save()
             send_course_decision_email(course, approved=True, notes=notes, request=request)
-            messages.success(request, f"✅ Course '{course.title}' approved and published live in the Resource Hub!")
+            msg = f"Course '{course.title}' approved and published live in the Resource Hub!"
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg})
+            messages.success(request, f"✅ {msg}")
             return redirect(f"{request.path}?status={status_filter}")
 
         elif action == 'reject':
@@ -508,10 +512,10 @@ def admin_course_approvals_view(request):
                 request=request,
             )
 
-            messages.warning(
-                request,
-                f"❌ Course '{course.title}' rejected. {course.creation_fee_coins} coins refunded to tutor {course.creator.email}."
-            )
+            msg = f"Course '{course.title}' rejected. {course.creation_fee_coins} coins refunded to {course.creator.email}."
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg})
+            messages.warning(request, f"❌ {msg}")
             return redirect(f"{request.path}?status={status_filter}")
 
     return render(request, 'content_hub/admin_course_approvals.html', {

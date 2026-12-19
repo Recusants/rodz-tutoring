@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect
+from django.http import JsonResponse
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -288,14 +289,18 @@ def admin_system_settings_view(request):
     )
 
     if request.method == 'POST':
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
+
         if 'test_email' in request.POST:
             test_recipient = request.POST.get('test_recipient', '').strip() or request.user.email
             if not smtp_is_active and getattr(django_settings, 'EMAIL_BACKEND', '') == 'django.core.mail.backends.console.EmailBackend':
-                messages.warning(
-                    request,
+                msg = (
                     "SMTP credentials are not configured yet — email is currently in Console Mode. "
                     "Save your SMTP Username and Password / API Key first, then run the test."
                 )
+                if is_ajax:
+                    return JsonResponse({'status': 'error', 'message': msg}, status=400)
+                messages.warning(request, msg)
                 return redirect('accounts:system_settings')
             try:
                 send_branded_email(
@@ -314,9 +319,65 @@ def admin_system_settings_view(request):
                     ],
                     fail_silently=False,
                 )
-                messages.success(request, f"✓ Diagnostic test email successfully sent to {test_recipient}!")
+                msg = f"Diagnostic test email successfully sent to {test_recipient}!"
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg})
+                messages.success(request, f"✓ {msg}")
             except Exception as e:
+                if is_ajax:
+                    return JsonResponse({'status': 'error', 'message': f"SMTP Test Failed: {e}"}, status=400)
                 messages.error(request, f"SMTP Test Failed: {e}")
+            return redirect('accounts:system_settings')
+
+        section = request.POST.get('section', '').strip()
+        if section in ('emails', 'smtp', 'whatsapp'):
+            updates = {}
+            if section == 'emails':
+                sys_em = request.POST.get('system_email', '').strip()
+                not_em = request.POST.get('notification_email', '').strip()
+                con_em = request.POST.get('contact_form_recipient_email', '').strip() or not_em
+                if not sys_em or not not_em:
+                    return JsonResponse({'status': 'error', 'message': 'System Sender and Admin Notification emails are required.'}, status=400)
+                updates = {
+                    'SYSTEM_EMAIL': sys_em,
+                    'NOTIFICATION_EMAIL': not_em,
+                    'CONTACT_FORM_RECIPIENT_EMAIL': con_em,
+                }
+            elif section == 'smtp':
+                host = request.POST.get('email_host', '').strip()
+                port = request.POST.get('email_port', '587').strip()
+                user_val = request.POST.get('email_host_user', '').strip()
+                pw_val = request.POST.get('email_host_password', '').strip()
+                use_tls = request.POST.get('email_use_tls') in ('1', 'true', 'True', 'on')
+                use_ssl = request.POST.get('email_use_ssl') in ('1', 'true', 'True', 'on')
+                if use_tls and use_ssl:
+                    return JsonResponse({'status': 'error', 'message': 'Select either TLS (587) or SSL (465), not both.'}, status=400)
+                if not host:
+                    return JsonResponse({'status': 'error', 'message': 'SMTP Host is required.'}, status=400)
+                updates = {
+                    'EMAIL_HOST': host,
+                    'EMAIL_PORT': port or '587',
+                    'EMAIL_HOST_USER': user_val,
+                    'EMAIL_USE_TLS': 'True' if use_tls else 'False',
+                    'EMAIL_USE_SSL': 'True' if use_ssl else 'False',
+                }
+                if pw_val:
+                    updates['EMAIL_HOST_PASSWORD'] = pw_val
+            elif section == 'whatsapp':
+                wa_num = request.POST.get('whatsapp_phone', '').strip()
+                wa_disp = request.POST.get('whatsapp_display_phone', '').strip()
+                if not wa_num or not wa_disp:
+                    return JsonResponse({'status': 'error', 'message': 'Both WhatsApp link number and display format are required.'}, status=400)
+                updates = {
+                    'WHATSAPP_PHONE': wa_num,
+                    'WHATSAPP_DISPLAY_PHONE': wa_disp,
+                }
+
+            update_env_file(updates)
+            msg = f"{section.upper()} settings updated and applied immediately!"
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg})
+            messages.success(request, msg)
             return redirect('accounts:system_settings')
 
         form = AdminSystemSettingsForm(request.POST)
@@ -334,7 +395,6 @@ def admin_system_settings_view(request):
                 'WHATSAPP_PHONE': cleaned['whatsapp_phone'].strip(),
                 'WHATSAPP_DISPLAY_PHONE': cleaned['whatsapp_display_phone'].strip(),
             }
-            # Only update password if a new one was provided
             new_password = cleaned.get('email_host_password')
             if new_password:
                 updates['EMAIL_HOST_PASSWORD'] = new_password.strip()
@@ -349,6 +409,7 @@ def admin_system_settings_view(request):
 
     return render(request, 'accounts/admin_system_settings.html', {
         'form': form,
+        'cfg': initial_data,
         'has_configured_password': has_configured_password,
         'smtp_is_active': smtp_is_active,
         'active_email_backend': getattr(django_settings, 'EMAIL_BACKEND', ''),
@@ -431,14 +492,21 @@ def admin_user_detail_view(request, user_id):
 
     if request.method == 'POST':
         action = request.POST.get('action')
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
 
         if action == 'edit_profile':
             profile_form = AdminUserEditForm(request.POST, request.FILES, instance=target_user)
             if profile_form.is_valid():
                 profile_form.save()
-                messages.success(request, f"✓ Profile and roles for {target_user.email} updated successfully!")
+                msg = f"Profile and roles for {target_user.email} updated successfully!"
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg})
+                messages.success(request, f"✓ {msg}")
                 return redirect('accounts:admin_user_detail', user_id=target_user.id)
             else:
+                if is_ajax:
+                    err_text = "; ".join([f"{k}: {', '.join(v)}" for k, v in profile_form.errors.items()])
+                    return JsonResponse({'status': 'error', 'message': err_text or "Please check the form fields."}, status=400)
                 messages.error(request, "Please correct the errors in the profile form.")
 
         elif action == 'direct_password':
@@ -448,9 +516,15 @@ def admin_user_detail_view(request, user_id):
                 target_user.set_password(new_pw)
                 target_user.save()
                 send_admin_password_reset_email(target_user, request=request)
-                messages.success(request, f"✓ Password for {target_user.email} successfully updated to new password!")
+                msg = f"Password for {target_user.email} updated successfully!"
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg})
+                messages.success(request, f"✓ {msg}")
                 return redirect('accounts:admin_user_detail', user_id=target_user.id)
             else:
+                if is_ajax:
+                    err_text = "; ".join([f"{', '.join(v)}" for v in password_form.errors.values()])
+                    return JsonResponse({'status': 'error', 'message': err_text or "Failed to update password."}, status=400)
                 messages.error(request, "Failed to update password. Please check the requirements.")
 
         elif action == 'adjust_wallet':
@@ -462,12 +536,21 @@ def admin_user_detail_view(request, user_id):
                 if act == 'CREDIT':
                     target_wallet.credit_coins(amt, description=desc or "Admin Manual Credit", admin_user=request.user, transaction_type='ADMIN_CREDIT')
                     send_manual_coin_credit_email(target_user, amt, target_wallet.coins, note=desc or "Admin Manual Credit", request=request)
-                    messages.success(request, f"✓ Credited {amt} coins to {target_user.email}.")
+                    msg = f"Credited {amt} coins to {target_user.email}. New balance: {target_wallet.coins} coins."
+                    if is_ajax:
+                        return JsonResponse({'status': 'success', 'message': msg, 'new_balance': target_wallet.coins})
+                    messages.success(request, f"✓ {msg}")
                 elif act == 'DEBIT':
                     target_wallet.debit_coins(amt, description=desc or "Admin Manual Deduction", admin_user=request.user, transaction_type='ADMIN_CREDIT')
                     send_manual_coin_credit_email(target_user, -amt, target_wallet.coins, note=desc or "Admin Manual Deduction", request=request)
-                    messages.success(request, f"✓ Deducted {amt} coins from {target_user.email}.")
+                    msg = f"Deducted {amt} coins from {target_user.email}. New balance: {target_wallet.coins} coins."
+                    if is_ajax:
+                        return JsonResponse({'status': 'success', 'message': msg, 'new_balance': target_wallet.coins})
+                    messages.success(request, f"✓ {msg}")
                 return redirect('accounts:admin_user_detail', user_id=target_user.id)
+            elif is_ajax:
+                err_text = "; ".join([f"{', '.join(v)}" for v in wallet_form.errors.values()])
+                return JsonResponse({'status': 'error', 'message': err_text or "Invalid wallet adjustment."}, status=400)
 
         elif action == 'grant_unlock':
             grant_unlock_form = AdminGrantUnlockForm(request.POST)
@@ -496,12 +579,18 @@ def admin_user_detail_view(request, user_id):
 
         elif action == 'toggle_status':
             if target_user == request.user:
-                messages.error(request, "Safety alert: You cannot suspend your own account.")
+                msg = "Safety alert: You cannot suspend your own account."
+                if is_ajax:
+                    return JsonResponse({'status': 'error', 'message': msg}, status=400)
+                messages.error(request, msg)
             else:
                 target_user.is_active = not target_user.is_active
                 target_user.save()
                 status_str = "activated" if target_user.is_active else "suspended"
-                messages.success(request, f"Account for {target_user.email} has been {status_str}.")
+                msg = f"Account for {target_user.email} has been {status_str}."
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg, 'is_active': target_user.is_active})
+                messages.success(request, msg)
             return redirect('accounts:admin_user_detail', user_id=target_user.id)
 
         elif action == 'approve_tutor':
@@ -544,6 +633,7 @@ def admin_user_detail_view(request, user_id):
 
 @user_passes_test(is_admin_or_staff)
 def admin_user_create_view(request):
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
     if request.method == 'POST':
         form = AdminUserCreateForm(request.POST)
         if form.is_valid():
@@ -552,8 +642,14 @@ def admin_user_create_view(request):
             if initial_coins > 0:
                 wallet, _ = StudentWallet.objects.get_or_create(user=new_user)
                 wallet.credit_coins(initial_coins, description="Initial welcome allocation", admin_user=request.user, transaction_type='BONUS')
-            messages.success(request, f"✓ Account for {new_user.email} successfully created!")
+            msg = f"Account for {new_user.email} successfully created!"
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg, 'user_id': new_user.id})
+            messages.success(request, f"✓ {msg}")
             return redirect('accounts:admin_user_detail', user_id=new_user.id)
+        elif is_ajax:
+            err_text = "; ".join([f"{k}: {', '.join(v)}" for k, v in form.errors.items()])
+            return JsonResponse({'status': 'error', 'message': err_text or "Please check all required fields."}, status=400)
     else:
         form = AdminUserCreateForm()
 
@@ -563,15 +659,22 @@ def admin_user_create_view(request):
 @user_passes_test(is_admin_or_staff)
 def admin_user_delete_view(request, user_id):
     from django.shortcuts import get_object_or_404
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
     target_user = get_object_or_404(CustomUser, id=user_id)
     if target_user == request.user:
-        messages.error(request, "Safety alert: You cannot delete your own account.")
+        msg = "Safety alert: You cannot delete your own account."
+        if is_ajax:
+            return JsonResponse({'status': 'error', 'message': msg}, status=400)
+        messages.error(request, msg)
         return redirect('accounts:admin_user_detail', user_id=user_id)
 
     if request.method == 'POST':
         email = target_user.email
         target_user.delete()
-        messages.success(request, f"Account {email} has been permanently deleted.")
+        msg = f"Account {email} has been permanently deleted."
+        if is_ajax:
+            return JsonResponse({'status': 'success', 'message': msg})
+        messages.success(request, msg)
         return redirect('accounts:admin_user_list')
 
     return redirect('accounts:admin_user_detail', user_id=user_id)
@@ -622,6 +725,7 @@ def admin_tutor_approvals_view(request):
     if request.method == 'POST':
         action = request.POST.get('action')
         user_id = request.POST.get('user_id')
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
         applicant = get_object_or_404(CustomUser, id=user_id)
 
         if action == 'approve':
@@ -631,7 +735,10 @@ def admin_tutor_approvals_view(request):
             applicant.tutor_reviewed_by = request.user
             applicant.save()
             send_tutor_application_decision_email(applicant, approved=True, request=request)
-            messages.success(request, f"✓ Tutor application for {applicant.full_name or applicant.email} has been APPROVED.")
+            msg = f"Tutor application for {applicant.full_name or applicant.email} has been APPROVED."
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg})
+            messages.success(request, f"✓ {msg}")
             return redirect('accounts:admin_tutor_approvals')
 
         elif action == 'reject':
@@ -642,7 +749,10 @@ def admin_tutor_approvals_view(request):
             applicant.tutor_reviewed_by = request.user
             applicant.save()
             send_tutor_application_decision_email(applicant, approved=False, reason=applicant.tutor_rejection_reason, request=request)
-            messages.warning(request, f"Tutor application for {applicant.full_name or applicant.email} has been REJECTED.")
+            msg = f"Tutor application for {applicant.full_name or applicant.email} has been REJECTED."
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg})
+            messages.warning(request, msg)
             return redirect('accounts:admin_tutor_approvals')
 
     pending_applicants = CustomUser.objects.filter(tutor_status='PENDING').order_by('-tutor_applied_at')

@@ -1,258 +1,271 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Tutor Verification & Approvals | Admin Hub{% endblock %}
+{% block title %}Tutor Approvals | Rodz Tutoring Admin{% endblock %}
 
 {% block extra_head %}
 <style>
-  .applicant-card {
-    background: #ffffff;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 24px;
-    display: grid;
-    grid-template-columns: 100px 1fr auto;
-    gap: 24px;
-    align-items: center;
-    box-shadow: var(--shadow-sm);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-  }
-  .applicant-card:hover {
-    box-shadow: var(--shadow-md);
-  }
-  @media (max-width: 800px) {
-    .applicant-card {
-      grid-template-columns: 1fr;
-      text-align: center;
-    }
-    .applicant-avatar {
-      margin: 0 auto;
-    }
-  }
-  .photo-thumbnail {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 3px solid var(--blue);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-  }
-  .photo-placeholder {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    background: #e2e8f0;
-    color: #64748b;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    border: 3px solid #cbd5e1;
-    margin: 0 auto;
-  }
+  .admin-compact-wrap { max-width: 1260px; margin: 0 auto; padding: 6px 0 24px; }
+  .admin-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 14px; }
+  .admin-card-hdr { padding: 10px 14px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .admin-tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+  .admin-tbl thead tr { background: #f8fafc; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 10.5px; text-transform: uppercase; }
+  .admin-tbl th { padding: 8px 12px; font-weight: 700; }
+  .admin-tbl td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .admin-tbl tbody tr:hover { background: #f8fafc; }
+  .tab-pill { border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 6px; padding: 5px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .tab-pill.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+  .tbl-act-btn { border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 5px; padding: 4px 9px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px; font-weight: 700; text-decoration: none; }
+  .tbl-act-btn:hover { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
 </style>
 {% endblock %}
 
 {% block content %}
-<section class="section" style="padding-top: 30px; max-width: 1100px; margin: 0 auto;">
-  
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 24px;">
-    <div>
-      <div class="eyebrow" style="color: var(--blue); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; margin-bottom: 4px;">
-        ADMINISTRATION PORTAL
-      </div>
-      <h2 style="margin: 0; font-size: 26px;">TUTOR APPLICANT MANUAL REVIEWS</h2>
-    </div>
-
-    <div style="display: flex; gap: 10px;">
-      <a href="{% url 'accounts:admin_user_list' %}" class="btn outline small">
-        <i class="fa-solid fa-users"></i> All Users
-      </a>
-      <a href="{% url 'accounts:dashboard' %}" class="btn primary small">
-        <i class="fa-solid fa-gauge"></i> Admin Dashboard
-      </a>
+<div class="admin-compact-wrap">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+    <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-user-check" style="color: #4f46e5;"></i> Tutor Application Approvals
+    </h2>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+      <button type="button" class="tab-pill active" id="btnTabPending" onclick="switchTutorTab('pending')">
+        Pending <span style="background: rgba(255,255,255,0.22); padding: 1px 6px; border-radius: 10px;">{{ pending_applicants.count }}</span>
+      </button>
+      <button type="button" class="tab-pill" id="btnTabApproved" onclick="switchTutorTab('approved')">
+        Approved ({{ approved_tutors.count }})
+      </button>
+      <button type="button" class="tab-pill" id="btnTabRejected" onclick="switchTutorTab('rejected')">
+        Declined ({{ rejected_applicants.count }})
+      </button>
     </div>
   </div>
 
-  <!-- PENDING APPLICANTS SECTION -->
-  <div style="margin-bottom: 40px;">
-    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
-      <h3 style="font-size: 18px; color: var(--blue); margin: 0;">
-        <i class="fa-solid fa-hourglass-start" style="color: #f59e0b;"></i> Pending Review
-      </h3>
-      <span class="badge" style="background: #fef3c7; color: #92400e; font-weight: 900; font-size: 12px; padding: 3px 10px; border-radius: 12px;">
-        {{ pending_applicants.count }} Awaiting Decision
-      </span>
+  <!-- Pending Table -->
+  <div class="admin-card" id="panelPending">
+    <div class="admin-card-hdr">
+      <strong style="font-size: 13px; color: var(--blue);"><i class="fa-solid fa-hourglass-half" style="color: #d97706;"></i> Pending Tutor Applications</strong>
+      <span style="font-size: 11px; color: var(--muted);">Click Details to inspect headshot &amp; qualifications</span>
     </div>
-
-    {% if pending_applicants %}
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        {% for app in pending_applicants %}
-          <div class="applicant-card" style="border-left: 5px solid #f59e0b;">
-            <!-- Photo -->
-            <div class="applicant-avatar">
-              {% if app.profile_picture %}
-                <a href="{{ app.profile_picture.url }}" target="_blank" title="Click to view full image">
-                  <img src="{{ app.profile_picture.url }}" alt="{{ app.full_name }}" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" class="photo-thumbnail">
-                </a>
-              {% else %}
-                <img src="{% static 'assets/default-avatar.svg' %}" alt="{{ app.full_name|default:app.email }}" class="photo-thumbnail">
-              {% endif %}
-            </div>
-
-            <!-- Details -->
-            <div>
-              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <h4 style="margin: 0; font-size: 18px; color: var(--blue);">
-                  {{ app.full_name|default:"No Name Provided" }}
-                </h4>
-                <span class="badge" style="background: #eff6ff; color: #1d4ed8; font-size: 11px;">
-                  Applied: {{ app.tutor_applied_at|date:"d M Y, H:i" }}
-                </span>
-                <span class="badge" style="background: #f1f5f9; color: #475569; font-size: 11px;">
-                  {{ app.curriculum }} &bull; {{ app.grade }}
-                </span>
-              </div>
-
-              <!-- Contact credentials -->
-              <div style="display: flex; flex-wrap: wrap; gap: 18px; margin: 10px 0 8px; font-size: 13px;">
-                <div>
-                  <i class="fa-solid fa-envelope" style="color: var(--blue);"></i>
-                  <a href="mailto:{{ app.email }}" style="color: var(--text); font-weight: 700; text-decoration: underline;">
-                    {{ app.email }}
-                  </a>
+    <div style="overflow-x: auto;">
+      <table class="admin-tbl">
+        <thead>
+          <tr>
+            <th>Applicant</th>
+            <th>WhatsApp / Phone</th>
+            <th>Curriculum</th>
+            <th>Applied</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for app in pending_applicants %}
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 9px;">
+                  <img src="{{ app.avatar_url }}" alt="" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid #f59e0b;">
+                  <div>
+                    <div style="font-weight: 700; color: var(--text);">{{ app.full_name|default:"(No name)" }}</div>
+                    <div style="font-size: 11px; color: var(--blue);">{{ app.email }}</div>
+                  </div>
                 </div>
-                <div>
-                  <i class="fa-brands fa-whatsapp" style="color: #16a34a; font-size: 15px;"></i>
-                  {% if app.phone_number %}
-                    <a href="https://wa.me/{{ app.phone_number|cut:' '|cut:'+' }}?text=Hello%20{{ app.full_name|urlencode }},%20this%20is%20Rodz%20Tutoring%20regarding%20your%20tutor%20application." 
-                       target="_blank" style="color: #15803d; font-weight: 700; text-decoration: underline;">
-                      {{ app.phone_number }}
-                    </a>
-                  {% else %}
-                    <span style="color: #dc2626; font-weight: 700;">No Phone Provided</span>
-                  {% endif %}
-                </div>
-              </div>
-
-              <!-- Qualifications / Bio -->
-              <div style="background: var(--soft); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--text); line-height: 1.5;">
-                <b>Qualifications & Experience:</b>
-                <p style="margin: 4px 0 0; color: #334155;">{{ app.bio|linebreaksbr|default:"No qualifications statement submitted." }}</p>
-              </div>
-            </div>
-
-            <!-- Action Controls -->
-            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 170px;">
-              <form method="POST" style="margin: 0;">
-                {% csrf_token %}
-                <input type="hidden" name="user_id" value="{{ app.id }}">
-                <input type="hidden" name="action" value="approve">
-                <button type="submit" class="btn primary small" style="width: 100%; background: #16a34a; border-color: #16a34a; padding: 8px 14px; font-weight: 800;" onclick="return confirm('Approve {{ app.email }} as a verified Tutor?');">
-                  <i class="fa-solid fa-check"></i> APPROVE TUTOR
+              </td>
+              <td style="white-space: nowrap; color: #16a34a; font-weight: 600;">{{ app.phone_number|default:"—" }}</td>
+              <td>{{ app.curriculum|default:"—" }}</td>
+              <td style="white-space: nowrap; color: var(--muted);">{{ app.tutor_applied_at|date:"d M Y H:i" }}</td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="tbl-act-btn" onclick="openTutorDetailModal({
+                  id: '{{ app.id }}',
+                  name: '{{ app.full_name|default:app.email|escapejs }}',
+                  email: '{{ app.email|escapejs }}',
+                  phone: '{{ app.phone_number|default:""|escapejs }}',
+                  curriculum: '{{ app.curriculum|default:""|escapejs }}',
+                  bio: '{{ app.bio|default:"No bio provided."|escapejs }}',
+                  avatar: '{{ app.avatar_url|escapejs }}',
+                  applied: '{{ app.tutor_applied_at|date:"d M Y H:i" }}',
+                  status: 'PENDING'
+                })"><i class="fa-regular fa-eye"></i> Details</button>
+                <button type="button" class="tbl-act-btn" style="background: #16a34a; color: #fff; border-color: #16a34a;" onclick="approveTutor('{{ app.id }}', '{{ app.full_name|default:app.email|escapejs }}')">
+                  <i class="fa-solid fa-check"></i> Approve
                 </button>
-              </form>
-
-              <button type="button" class="btn outline small" style="width: 100%; border-color: #dc2626; color: #dc2626; padding: 8px 14px; font-weight: 700;" onclick="showRejectModal('{{ app.id }}', '{{ app.full_name|default:app.email|escapejs }}');">
-                <i class="fa-solid fa-xmark"></i> REJECT...
-              </button>
-
-              <a href="{% url 'accounts:admin_user_detail' app.id %}" class="btn outline small" style="width: 100%; padding: 6px 12px; font-size: 11px; text-align: center;">
-                <i class="fa-solid fa-user-gear"></i> Manage User
-              </a>
-            </div>
-          </div>
-        {% endfor %}
-      </div>
-    {% else %}
-      <div style="background: var(--soft); border-radius: var(--radius-md); padding: 36px; text-align: center; color: var(--muted);">
-        <i class="fa-solid fa-circle-check" style="font-size: 32px; color: #16a34a; margin-bottom: 10px;"></i>
-        <h4 style="margin: 0; color: var(--blue);">All Tutor Applications Reviewed!</h4>
-        <p style="margin: 6px 0 0; font-size: 13px;">There are currently no pending tutor applicants awaiting review.</p>
-      </div>
-    {% endif %}
-  </div>
-
-  <!-- RECENTLY APPROVED TUTORS -->
-  <div style="margin-bottom: 40px;">
-    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
-      <h3 style="font-size: 18px; color: var(--blue); margin: 0;">
-        <i class="fa-solid fa-circle-check" style="color: #16a34a;"></i> Approved Tutors (Active)
-      </h3>
-      <span class="badge" style="background: #dcfce7; color: #166534; font-weight: 900; font-size: 12px; padding: 3px 10px; border-radius: 12px;">
-        {{ approved_tutors.count }} Tutors
-      </span>
+                <button type="button" class="tbl-act-btn" style="color: #dc2626; border-color: #fca5a5;" onclick="rejectTutor('{{ app.id }}', '{{ app.full_name|default:app.email|escapejs }}')">
+                  <i class="fa-solid fa-xmark"></i> Reject
+                </button>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" style="padding: 28px; text-align: center; color: var(--muted);">No pending tutor applications right now.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-
-    {% if approved_tutors %}
-      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;">
-        {% for tutor in approved_tutors %}
-          <div style="background: #ffffff; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; display: flex; gap: 14px; align-items: center;">
-            {% if tutor.profile_picture %}
-              <img src="{{ tutor.profile_picture.url }}" alt="{{ tutor.full_name }}" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" style="width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid #16a34a;">
-            {% else %}
-              <img src="{% static 'assets/default-avatar.svg' %}" alt="{{ tutor.full_name|default:tutor.email }}" style="width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid #16a34a;">
-            {% endif %}
-
-            <div style="flex: 1; min-width: 0;">
-              <h4 style="margin: 0; font-size: 14px; color: var(--blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                {{ tutor.full_name|default:tutor.email }}
-              </h4>
-              <div style="font-size: 11px; color: var(--muted); margin-top: 2px;">{{ tutor.email }}</div>
-              <div style="font-size: 11px; color: #15803d; font-weight: 700; margin-top: 4px;">
-                <i class="fa-solid fa-phone"></i> {{ tutor.phone_number|default:"No phone" }}
-              </div>
-            </div>
-
-            <a href="{% url 'accounts:admin_user_detail' tutor.id %}" class="btn outline small" style="padding: 4px 8px; font-size: 11px;">
-              Manage &rarr;
-            </a>
-          </div>
-        {% endfor %}
-      </div>
-    {% endif %}
   </div>
 
-</section>
+  <!-- Approved Table -->
+  <div class="admin-card" id="panelApproved" style="display: none;">
+    <div class="admin-card-hdr">
+      <strong style="font-size: 13px; color: #15803d;"><i class="fa-solid fa-circle-check"></i> Approved Tutors</strong>
+    </div>
+    <div style="overflow-x: auto;">
+      <table class="admin-tbl">
+        <thead>
+          <tr><th>Tutor</th><th>Phone</th><th>Curriculum</th><th>Approved On</th><th style="text-align: right;">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for tutor in approved_tutors %}
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 9px;">
+                  <img src="{{ tutor.avatar_url }}" alt="" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #16a34a;">
+                  <div>
+                    <div style="font-weight: 700;">{{ tutor.full_name|default:tutor.email }}</div>
+                    <div style="font-size: 11px; color: var(--muted);">{{ tutor.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ tutor.phone_number|default:"—" }}</td>
+              <td>{{ tutor.curriculum|default:"—" }}</td>
+              <td style="color: var(--muted);">{{ tutor.tutor_approved_at|date:"d M Y"|default:"—" }}</td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="tbl-act-btn" onclick="openTutorDetailModal({
+                  id: '{{ tutor.id }}', name: '{{ tutor.full_name|default:tutor.email|escapejs }}', email: '{{ tutor.email|escapejs }}',
+                  phone: '{{ tutor.phone_number|default:""|escapejs }}', curriculum: '{{ tutor.curriculum|default:""|escapejs }}',
+                  bio: '{{ tutor.bio|default:"No bio provided."|escapejs }}', avatar: '{{ tutor.avatar_url|escapejs }}',
+                  applied: '{{ tutor.tutor_approved_at|date:"d M Y" }}', status: 'APPROVED'
+                })"><i class="fa-regular fa-eye"></i> Details</button>
+                <a href="{% url 'accounts:admin_user_detail' tutor.id %}" class="tbl-act-btn"><i class="fa-solid fa-arrow-up-right-from-square"></i> Manage</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" style="padding: 24px; text-align: center; color: var(--muted);">No approved tutors yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-<!-- REJECT REASON MODAL -->
-<div id="rejectModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; padding: 20px;">
-  <div style="background: #ffffff; border-radius: var(--radius-md); max-width: 480px; width: 100%; padding: 28px; box-shadow: 0 20px 40px rgba(0,0,0,0.25);">
-    <h3 style="color: #991b1b; margin: 0 0 8px;" id="rejectModalTitle">Reject Tutor Application</h3>
-    <p style="font-size: 13px; color: var(--muted); margin: 0 0 16px;">
-      Provide an optional reason or note for declining this application. This helps the applicant understand why review was unsuccessful.
-    </p>
-
-    <form method="POST" id="rejectForm">
-      {% csrf_token %}
-      <input type="hidden" name="user_id" id="modalRejectUserId" value="">
-      <input type="hidden" name="action" value="reject">
-
-      <div class="form-group">
-        <label class="form-label">Reason for Rejection</label>
-        <textarea name="rejection_reason" class="form-input" rows="3" placeholder="e.g. Photo blurry or missing, phone unreachable on WhatsApp, requires additional teaching credential verification..."></textarea>
-      </div>
-
-      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-        <button type="button" class="btn outline small" onclick="closeRejectModal();">Cancel</button>
-        <button type="submit" class="btn small" style="background: #dc2626; color: #fff; border: none; font-weight: 800;">
-          CONFIRM REJECTION
-        </button>
-      </div>
-    </form>
+  <!-- Rejected Table -->
+  <div class="admin-card" id="panelRejected" style="display: none;">
+    <div class="admin-card-hdr">
+      <strong style="font-size: 13px; color: #991b1b;"><i class="fa-solid fa-circle-xmark"></i> Declined Applications</strong>
+    </div>
+    <div style="overflow-x: auto;">
+      <table class="admin-tbl">
+        <thead>
+          <tr><th>Applicant</th><th>Phone</th><th>Reason</th><th style="text-align: right;">Actions</th></tr>
+        </thead>
+        <tbody>
+          {% for rej in rejected_applicants %}
+            <tr>
+              <td>
+                <div style="font-weight: 700;">{{ rej.full_name|default:rej.email }}</div>
+                <div style="font-size: 11px; color: var(--muted);">{{ rej.email }}</div>
+              </td>
+              <td>{{ rej.phone_number|default:"—" }}</td>
+              <td style="color: #991b1b;">{{ rej.tutor_rejection_reason|default:"Declined" }}</td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="tbl-act-btn" style="color: #16a34a; border-color: #86efac;" onclick="approveTutor('{{ rej.id }}', '{{ rej.full_name|default:rej.email|escapejs }}')">
+                  <i class="fa-solid fa-check"></i> Approve
+                </button>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" style="padding: 24px; text-align: center; color: var(--muted);">No declined applications.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
 <script>
-  function showRejectModal(userId, name) {
-    document.getElementById('modalRejectUserId').value = userId;
-    document.getElementById('rejectModalTitle').innerText = 'Reject Application: ' + name;
-    const modal = document.getElementById('rejectModal');
-    modal.style.display = 'flex';
+  function switchTutorTab(tab) {
+    ['pending', 'approved', 'rejected'].forEach(t => {
+      document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (t === tab) ? 'block' : 'none';
+      document.getElementById('btnTab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+    });
   }
 
-  function closeRejectModal() {
-    document.getElementById('rejectModal').style.display = 'none';
+  function postTutorAction(fd) {
+    fd.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
+    fd.append('is_ajax', '1');
+    return fetch('{% url "accounts:admin_tutor_approvals" %}', {
+      method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd
+    }).then(r => r.json());
+  }
+
+  function openTutorDetailModal(t) {
+    Swal.fire({
+      width: 520,
+      html: `
+        <div style="text-align:left;">
+          <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;">
+            <a href="${t.avatar}" target="_blank" title="Open full photo">
+              <img src="${t.avatar}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #4f46e5;">
+            </a>
+            <div>
+              <div style="font-size:17px;font-weight:800;color:#0f172a;">${t.name}</div>
+              <div style="font-size:12px;color:#2563eb;font-weight:600;">${t.email}</div>
+              <div style="font-size:12px;color:#16a34a;margin-top:2px;"><i class="fa-brands fa-whatsapp"></i> ${t.phone || 'Not provided'}</div>
+            </div>
+          </div>
+          <div style="font-size:11px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:4px;">Qualifications &amp; Bio</div>
+          <div style="font-size:13px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:6px;line-height:1.5;margin-bottom:10px;">${t.bio}</div>
+          <div style="font-size:11.5px;color:#64748b;">Curriculum: <b>${t.curriculum || '—'}</b> &bull; Date: <b>${t.applied || '—'}</b></div>
+        </div>
+      `,
+      showDenyButton: t.status === 'PENDING',
+      showCancelButton: true,
+      confirmButtonText: t.status === 'PENDING' ? 'Approve Tutor' : 'Close',
+      denyButtonText: 'Reject',
+      confirmButtonColor: t.status === 'PENDING' ? '#16a34a' : '#4f46e5',
+      denyButtonColor: '#dc2626'
+    }).then(res => {
+      if (t.status === 'PENDING' && res.isConfirmed) approveTutor(t.id, t.name);
+      else if (t.status === 'PENDING' && res.isDenied) rejectTutor(t.id, t.name);
+    });
+  }
+
+  function approveTutor(userId, name) {
+    Swal.fire({
+      title: 'Approve Tutor?',
+      html: `Grant verified Tutor privileges to <b>${name}</b>? They will be notified by email.`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, Approve',
+      confirmButtonColor: '#16a34a'
+    }).then(res => {
+      if (res.isConfirmed) {
+        const fd = new FormData();
+        fd.append('action', 'approve');
+        fd.append('user_id', userId);
+        postTutorAction(fd).then(data => {
+          Swal.fire({ icon: data.status === 'success' ? 'success' : 'error', title: data.status === 'success' ? 'Approved!' : 'Error', text: data.message, confirmButtonColor: '#16a34a' })
+            .then(() => window.location.reload());
+        });
+      }
+    });
+  }
+
+  function rejectTutor(userId, name) {
+    Swal.fire({
+      title: 'Reject Tutor Application',
+      html: `Provide a reason for declining <b>${name}</b> (sent via email):`,
+      input: 'textarea',
+      inputPlaceholder: 'e.g. Photo was unclear or qualifications missing...',
+      showCancelButton: true,
+      confirmButtonText: 'Reject Application',
+      confirmButtonColor: '#dc2626'
+    }).then(res => {
+      if (res.isConfirmed) {
+        const fd = new FormData();
+        fd.append('action', 'reject');
+        fd.append('user_id', userId);
+        fd.append('rejection_reason', res.value || '');
+        postTutorAction(fd).then(data => {
+          Swal.fire({ icon: 'success', title: 'Application Declined', text: data.message, confirmButtonColor: '#4f46e5' })
+            .then(() => window.location.reload());
+        });
+      }
+    });
   }
 </script>
 {% endblock %}

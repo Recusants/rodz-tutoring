@@ -69,68 +69,89 @@
         </button>
       </div>
 
-      <nav class="admin-sidebar-nav">
-        <div class="admin-nav-group-label">Overview</div>
-        <a href="{% url 'accounts:dashboard' %}" class="admin-nav-item {% if request.path == '/accounts/dashboard/' %}active{% endif %}" title="Command Dashboard">
-          <i class="fa-solid fa-gauge-high"></i><span>Command Dashboard</span>
-        </a>
+      <!-- Sidebar Quick Search -->
+      <div class="admin-sidebar-search">
+        <i class="fa-solid fa-magnifying-glass admin-search-icon" id="adminSearchIconBtn" title="Search admin menu"></i>
+        <input
+          type="text"
+          id="adminSidebarSearch"
+          class="admin-search-input"
+          placeholder="Search menu... (e.g. email, coins)"
+          autocomplete="off"
+          aria-label="Search admin navigation"
+        >
+        <button type="button" id="adminSidebarSearchClear" class="admin-search-clear" title="Clear search" aria-label="Clear search" style="display: none;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
 
-        <div class="admin-nav-group-label">People &amp; Approvals</div>
-        <a href="{% url 'accounts:admin_user_list' %}" class="admin-nav-item {% if '/accounts/admin/users/' in request.path %}active{% endif %}" title="User Accounts">
-          <i class="fa-solid fa-users-gear"></i><span>User Accounts</span>
-        </a>
-        <a href="{% url 'accounts:admin_tutor_approvals' %}" class="admin-nav-item {% if '/tutor-approvals/' in request.path %}active{% endif %}" title="Tutor Approvals">
-          <i class="fa-solid fa-user-check"></i><span>Tutor Approvals</span>
-        </a>
-        <a href="{% url 'content_hub:admin_course_approvals' %}" class="admin-nav-item {% if '/course-approvals/' in request.path %}active{% endif %}" title="Course Approvals">
-          <i class="fa-solid fa-stamp"></i><span>Course Approvals</span>
-        </a>
+      <nav class="admin-sidebar-nav" id="adminSidebarNav">
+        {% with url_name=request.resolver_match.url_name %}
+        <div class="admin-nav-group" data-group="overview">
+          <div class="admin-nav-group-label">Overview</div>
+          <a href="{% url 'accounts:dashboard' %}" class="admin-nav-item {% if url_name == 'dashboard' %}active{% endif %}" data-keywords="dashboard home overview stats analytics kpi summary metrics control" title="Command Dashboard">
+            <i class="fa-solid fa-gauge-high"></i><span>Command Dashboard</span>
+          </a>
+        </div>
 
-        <div class="admin-nav-group-label">Finance &amp; Coins</div>
-        <a href="{% url 'wallet:admin_payment_requests' %}" class="admin-nav-item {% if '/payment-requests/' in request.path %}active{% endif %}" title="Payment Requests">
-          <i class="fa-solid fa-receipt"></i><span>Payment Requests</span>
-        </a>
-        <a href="{% url 'wallet:admin_pricing' %}" class="admin-nav-item {% if '/wallet/admin/pricing/' in request.path %}active{% endif %}" title="Bundle Pricing & Rates">
-          <i class="fa-solid fa-tags"></i><span>Bundle Pricing &amp; Rates</span>
-        </a>
-        <a href="{% url 'wallet:coin_history' %}?view=all" class="admin-nav-item {% if '/wallet/history/' in request.path %}active{% endif %}" title="Coin Ledger">
-          <i class="fa-solid fa-table-list"></i><span>Global Coin Ledger</span>
-        </a>
-        <a href="{% url 'wallet:admin_credit_panel' %}" class="admin-nav-item {% if '/wallet/admin/credit/' in request.path %}active{% endif %}" title="Manual Coin Credits">
-          <i class="fa-solid fa-coins"></i><span>Manual Coin Credits</span>
-        </a>
-        <a href="{% url 'wallet:transfer_coins' %}" class="admin-nav-item {% if '/wallet/transfer/' in request.path %}active{% endif %}" title="Transfer Coins">
-          <i class="fa-solid fa-paper-plane"></i><span>Transfer Coins</span>
-        </a>
+        <div class="admin-nav-group" data-group="people">
+          <div class="admin-nav-group-label">People &amp; Approvals</div>
+          <a href="{% url 'accounts:admin_user_list' %}" class="admin-nav-item {% if url_name == 'admin_user_list' or url_name == 'admin_user_detail' or url_name == 'admin_user_create' %}active{% endif %}" data-keywords="users accounts students learners members profiles roles suspend activate delete password reset create guardian parent" title="User Accounts">
+            <i class="fa-solid fa-users-gear"></i><span>User Accounts</span>
+          </a>
+          <a href="{% url 'accounts:admin_tutor_approvals' %}" class="admin-nav-item {% if url_name == 'admin_tutor_approvals' %}active{% endif %}" data-keywords="tutors teachers educators applications verify approve reject onboarding review headshot" title="Tutor Approvals">
+            <i class="fa-solid fa-user-check"></i><span>Tutor Approvals</span>
+          </a>
+          <a href="{% url 'content_hub:admin_course_approvals' %}" class="admin-nav-item {% if url_name == 'admin_course_approvals' %}active{% endif %}" data-keywords="courses bundles lessons materials content publish approve reject review curriculum refund" title="Course Approvals">
+            <i class="fa-solid fa-stamp"></i><span>Course Approvals</span>
+          </a>
+        </div>
 
-        <div class="admin-nav-group-label">Platform &amp; Config</div>
-        <a href="{% url 'accounts:admin_site_content' %}" class="admin-nav-item {% if '/site-content/' in request.path %}active{% endif %}" title="Site Content CMS">
-          <i class="fa-solid fa-pen-to-square"></i><span>Site Content CMS</span>
-        </a>
-        <a href="{% url 'accounts:system_settings' %}" class="admin-nav-item {% if '/system-settings/' in request.path %}active{% endif %}" title="System Settings">
-          <i class="fa-solid fa-gear"></i><span>System Settings</span>
-        </a>
-        <a href="/admin/" target="_blank" rel="noopener" class="admin-nav-item" title="Django Admin">
-          <i class="fa-solid fa-screwdriver-wrench"></i><span>Django Admin ↗</span>
-        </a>
+        <div class="admin-nav-group" data-group="finance">
+          <div class="admin-nav-group-label">Finance &amp; Coins</div>
+          <a href="{% url 'wallet:admin_payment_requests' %}" class="admin-nav-item {% if url_name == 'admin_payment_requests' %}active{% endif %}" data-keywords="payments pop proof receipt deposits eft bank approve decline reject buy topup orders wallet" title="Payment Requests">
+            <i class="fa-solid fa-receipt"></i><span>Payment Requests</span>
+          </a>
+          <a href="{% url 'wallet:admin_pricing' %}" class="admin-nav-item {% if url_name == 'admin_pricing' %}active{% endif %}" data-keywords="pricing bundles packs coins rates currency zar usd symbol fees cashout sell payout treasury monetization money" title="Bundle Pricing & Rates">
+            <i class="fa-solid fa-tags"></i><span>Bundle Pricing &amp; Rates</span>
+          </a>
+          <a href="{% url 'wallet:coin_history' %}?view=all" class="admin-nav-item {% if url_name == 'coin_history' or url_name == 'transactions' %}active{% endif %}" data-keywords="ledger history transactions audit log coins transfers credits debits balance statements" title="Coin Ledger">
+            <i class="fa-solid fa-table-list"></i><span>Global Coin Ledger</span>
+          </a>
+          <a href="{% url 'wallet:admin_credit_panel' %}" class="admin-nav-item {% if url_name == 'admin_credit_panel' %}active{% endif %}" data-keywords="credit coins manual topup gift bonus add balance wallet student" title="Manual Coin Credits">
+            <i class="fa-solid fa-coins"></i><span>Manual Coin Credits</span>
+          </a>
+          <a href="{% url 'wallet:transfer_coins' %}" class="admin-nav-item {% if url_name == 'transfer_coins' %}active{% endif %}" data-keywords="transfer send coins peer wallet move share" title="Transfer Coins">
+            <i class="fa-solid fa-paper-plane"></i><span>Transfer Coins</span>
+          </a>
+        </div>
+
+        <div class="admin-nav-group" data-group="platform">
+          <div class="admin-nav-group-label">Platform &amp; Config</div>
+          <a href="{% url 'accounts:admin_site_content' %}" class="admin-nav-item {% if url_name == 'admin_site_content' %}active{% endif %}" data-keywords="cms content about contact terms how to guides whatsapp social phone address hours edit website pages" title="Site Content CMS">
+            <i class="fa-solid fa-pen-to-square"></i><span>Site Content CMS</span>
+          </a>
+          <a href="{% url 'accounts:system_settings' %}" class="admin-nav-item {% if url_name == 'system_settings' %}active{% endif %}" data-keywords="settings email smtp resend brevo sendgrid ses gmail password reset notifications env config whatsapp api key test mail" title="System Settings">
+            <i class="fa-solid fa-gear"></i><span>System Settings</span>
+          </a>
+          <a href="/admin/" target="_blank" rel="noopener" class="admin-nav-item" data-keywords="django superuser database raw models backend tables staff" title="Django Admin">
+            <i class="fa-solid fa-screwdriver-wrench"></i><span>Django Admin ↗</span>
+          </a>
+        </div>
+        {% endwith %}
+
+        <div id="adminSidebarNoResults" class="admin-search-empty" style="display: none;">
+          <i class="fa-solid fa-magnifying-glass"></i> No matching options
+        </div>
       </nav>
 
       <div class="admin-sidebar-footer">
-        {% if has_multiple_roles and 'student' in available_roles %}
-          <a href="{% url 'accounts:switch_mode' 'student' %}" class="admin-nav-item admin-switch-item" title="Switch to Student View">
-            <i class="fa-solid fa-user-graduate"></i><span>Student View</span>
-          </a>
-        {% endif %}
-        {% if has_multiple_roles and 'tutor' in available_roles %}
-          <a href="{% url 'accounts:switch_mode' 'tutor' %}" class="admin-nav-item admin-switch-item" title="Switch to Tutor View">
-            <i class="fa-solid fa-chalkboard-user"></i><span>Tutor View</span>
-          </a>
-        {% endif %}
         <a href="{% url 'accounts:logout' %}" class="admin-nav-item admin-logout-item" title="Log Out">
           <i class="fa-solid fa-right-from-bracket"></i><span>Log Out</span>
         </a>
       </div>
     </aside>
+    <div id="adminSidebarTooltip" class="admin-sidebar-tooltip" role="tooltip" aria-hidden="true"></div>
 
     <!-- Right Workspace: Topbar + Scrollable View Area + Fixed Footer -->
     <div class="admin-app-workspace">
@@ -767,6 +788,108 @@
           backdrop.addEventListener('click', function () {
             adminShell.classList.remove('mobile-sidebar-open');
           });
+        }
+
+        // Sidebar keyword search
+        const searchInput = document.getElementById('adminSidebarSearch');
+        const searchClear = document.getElementById('adminSidebarSearchClear');
+        const searchIconBtn = document.getElementById('adminSearchIconBtn');
+        const sidebarNav = document.getElementById('adminSidebarNav');
+        const noResults = document.getElementById('adminSidebarNoResults');
+
+        function filterAdminSidebar() {
+          if (!searchInput || !sidebarNav) return;
+          const raw = searchInput.value.trim().toLowerCase();
+          const terms = raw ? raw.split(/\s+/) : [];
+          if (searchClear) searchClear.style.display = raw ? 'inline-flex' : 'none';
+
+          let totalVisible = 0;
+          sidebarNav.querySelectorAll('.admin-nav-group').forEach(function (group) {
+            let groupVisible = 0;
+            group.querySelectorAll('.admin-nav-item').forEach(function (item) {
+              const haystack = (item.textContent + ' ' + (item.dataset.keywords || '')).toLowerCase();
+              const matched = terms.every(function (t) { return haystack.includes(t); });
+              item.style.display = matched ? '' : 'none';
+              if (matched) {
+                groupVisible++;
+                totalVisible++;
+              }
+            });
+            group.style.display = groupVisible > 0 ? '' : 'none';
+          });
+
+          if (noResults) {
+            noResults.style.display = totalVisible === 0 ? 'block' : 'none';
+          }
+        }
+
+        if (searchInput) {
+          searchInput.addEventListener('input', filterAdminSidebar);
+          searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+              searchInput.value = '';
+              filterAdminSidebar();
+              searchInput.blur();
+            } else if (e.key === 'Enter') {
+              const firstVisible = sidebarNav.querySelector('.admin-nav-item:not([style*="display: none"])');
+              if (firstVisible) {
+                e.preventDefault();
+                firstVisible.click();
+              }
+            }
+          });
+        }
+
+        if (searchClear) {
+          searchClear.addEventListener('click', function () {
+            searchInput.value = '';
+            filterAdminSidebar();
+            searchInput.focus();
+          });
+        }
+
+        if (searchIconBtn) {
+          searchIconBtn.addEventListener('click', function () {
+            if (adminShell.classList.contains('sidebar-collapsed')) {
+              adminShell.classList.remove('sidebar-collapsed');
+              try { localStorage.setItem('rodzAdminSidebarCollapsed', '0'); } catch (e) {}
+            }
+            if (searchInput) searchInput.focus();
+          });
+        }
+
+        // Styled floating tooltip for collapsed sidebar rail (zero overflow clipping)
+        const tooltipEl = document.getElementById('adminSidebarTooltip');
+        const sidebarEl = document.getElementById('adminSidebar');
+        if (tooltipEl && sidebarEl) {
+          const targets = sidebarEl.querySelectorAll('.admin-nav-item[title], .admin-search-icon[title], .admin-collapse-btn[title]');
+          targets.forEach(function (el) {
+            el.dataset.tooltip = el.getAttribute('title');
+            el.removeAttribute('title');
+
+            el.addEventListener('mouseenter', function () {
+              if (!adminShell.classList.contains('sidebar-collapsed')) return;
+              const text = el.dataset.tooltip;
+              if (!text) return;
+              const rect = el.getBoundingClientRect();
+              tooltipEl.textContent = text;
+              tooltipEl.style.left = (rect.right + 10) + 'px';
+              tooltipEl.style.top = (rect.top + rect.height / 2) + 'px';
+              tooltipEl.classList.add('visible');
+              tooltipEl.setAttribute('aria-hidden', 'false');
+            });
+
+            el.addEventListener('mouseleave', function () {
+              tooltipEl.classList.remove('visible');
+              tooltipEl.setAttribute('aria-hidden', 'true');
+            });
+          });
+
+          if (sidebarNav) {
+            sidebarNav.addEventListener('scroll', function () {
+              tooltipEl.classList.remove('visible');
+            });
+          }
         }
       }
     });

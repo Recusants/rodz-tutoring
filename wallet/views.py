@@ -229,12 +229,16 @@ def admin_payment_requests_view(request):
         action = request.POST.get('action')
         req_id = request.POST.get('request_id')
         admin_note = request.POST.get('admin_notes', '').strip()
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
 
         coin_req = get_object_or_404(CoinPaymentRequest, id=req_id)
 
         if action == 'approve':
             if coin_req.status == 'APPROVED':
-                messages.warning(request, f"Request #{coin_req.id} is already approved.")
+                msg = f"Request #{coin_req.id} is already approved."
+                if is_ajax:
+                    return JsonResponse({'status': 'error', 'message': msg}, status=400)
+                messages.warning(request, msg)
             else:
                 coin_req.status = 'APPROVED'
                 coin_req.reviewed_by = request.user
@@ -251,11 +255,13 @@ def admin_payment_requests_view(request):
                 system_wallet.deduct_for_purchase(student_wallet, coin_req.coins_to_credit, description=tx_desc, admin_user=request.user)
                 send_payment_request_decision_email(coin_req, approved=True, new_balance=student_wallet.coins, request=request)
 
-                messages.success(
-                    request,
-                    f"✅ Request #{coin_req.id} APPROVED! Credited {coin_req.coins_to_credit} coins to {coin_req.student.email}. "
+                msg = (
+                    f"Request #{coin_req.id} APPROVED! Credited {coin_req.coins_to_credit} coins to {coin_req.student.email}. "
                     f"New wallet balance: {student_wallet.coins} coins."
                 )
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg})
+                messages.success(request, f"✅ {msg}")
             return redirect(f"{request.path}?status={status_filter}")
 
         elif action == 'reject':
@@ -265,7 +271,10 @@ def admin_payment_requests_view(request):
             coin_req.admin_notes = admin_note or 'Proof of payment could not be verified.'
             coin_req.save()
             send_payment_request_decision_email(coin_req, approved=False, request=request)
-            messages.info(request, f"❌ Request #{coin_req.id} for {coin_req.student.email} has been marked as DECLINED.")
+            msg = f"Request #{coin_req.id} for {coin_req.student.email} has been DECLINED."
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg})
+            messages.info(request, f"❌ {msg}")
             return redirect(f"{request.path}?status={status_filter}")
 
     return render(request, 'wallet/admin_payment_requests.html', {

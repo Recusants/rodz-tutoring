@@ -89,6 +89,8 @@ def brand_context(request):
         ctx['is_admin_ui'] = is_admin_user and (
             active_mode == 'admin'
             or '/admin/' in path
+            or '/admin-' in path
+            or '/payment-requests/' in path
             or '/system-settings/' in path
         )
     else:

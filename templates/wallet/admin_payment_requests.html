@@ -1,215 +1,221 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Manage Payment Proof Requests | Rodz Tutoring Admin{% endblock %}
+{% block title %}Payment Proof Requests | Rodz Tutoring Admin{% endblock %}
+
+{% block extra_head %}
+<style>
+  .admin-compact-wrap { max-width: 1280px; margin: 0 auto; padding: 6px 0 24px; }
+  .admin-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; }
+  .admin-toolbar { padding: 10px 14px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .admin-tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+  .admin-tbl thead tr { background: #f8fafc; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 10.5px; text-transform: uppercase; }
+  .admin-tbl th { padding: 8px 12px; font-weight: 700; }
+  .admin-tbl td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .admin-tbl tbody tr:hover { background: #f8fafc; }
+  .tbl-act-btn { border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 5px; padding: 4px 9px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11px; font-weight: 700; text-decoration: none; }
+  .tbl-act-btn:hover { border-color: var(--blue); color: var(--blue); background: #eff6ff; }
+</style>
+{% endblock %}
 
 {% block content %}
-<section class="section" style="padding-top: 30px; max-width: 1200px; margin: 0 auto;">
-  <div class="section-heading">
-    <div class="eyebrow" style="color: #b45309; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; margin-bottom: 8px;">ADMINISTRATIVE VERIFICATION</div>
-    <h2>PAYMENT PROOF & COIN ACTIVATIONS</h2>
-    <p>Review student deposits, verify proof of payment (POP), and approve coin activations.</p>
-    <div class="bar"></div>
+<div class="admin-compact-wrap">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+    <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-receipt" style="color: #4f46e5;"></i> Payment Proof &amp; Coin Activations
+    </h2>
+    <span style="background: {% if pending_count > 0 %}#fef3c7; color: #92400e;{% else %}#dcfce7; color: #166534;{% endif %} padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800;">
+      {{ pending_count }} Pending Verification
+    </span>
   </div>
 
-  <!-- Status Filters & Search Bar -->
-  <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 24px; margin-bottom: 30px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; box-shadow: var(--shadow-sm);">
-    <!-- Filter Pills -->
-    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-      <a href="?status=PENDING" class="btn {% if status_filter == 'PENDING' %}primary{% else %}outline{% endif %} small" style="display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-clock"></i> Pending Verification
-        {% if pending_count > 0 %}
-          <span style="background: #ef4444; color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 12px;">{{ pending_count }}</span>
+  <div class="admin-card">
+    <div class="admin-toolbar">
+      <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+        <a href="?status=PENDING" class="btn {% if status_filter == 'PENDING' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Pending ({{ pending_count }})</a>
+        <a href="?status=APPROVED" class="btn {% if status_filter == 'APPROVED' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Approved</a>
+        <a href="?status=REJECTED" class="btn {% if status_filter == 'REJECTED' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Declined</a>
+        <a href="?status=ALL" class="btn {% if status_filter == 'ALL' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">All</a>
+      </div>
+
+      <form method="GET" style="display: flex; gap: 6px; align-items: center;">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search student or ref..." class="input-control" style="padding: 5px 10px; font-size: 12px; width: 220px; height: 30px;">
+        <button type="submit" class="btn outline small" style="padding: 4px 10px; font-size: 11px; height: 30px;">Go</button>
+        {% if search_q %}
+          <a href="?status={{ status_filter }}" class="btn outline small" style="padding: 4px 8px; font-size: 11px; height: 30px; color: var(--muted);">Clear</a>
         {% endif %}
-      </a>
-      <a href="?status=APPROVED" class="btn {% if status_filter == 'APPROVED' %}primary{% else %}outline{% endif %} small" style="display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-check"></i> Approved & Credited
-      </a>
-      <a href="?status=REJECTED" class="btn {% if status_filter == 'REJECTED' %}primary{% else %}outline{% endif %} small" style="display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-xmark"></i> Declined
-      </a>
-      <a href="?status=ALL" class="btn {% if status_filter == 'ALL' %}primary{% else %}outline{% endif %} small" style="display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-list"></i> All Submissions
-      </a>
+      </form>
     </div>
 
-    <!-- Search Form -->
-    <form method="GET" style="display: flex; gap: 8px; flex-grow: 1; max-width: 400px;">
-      <input type="hidden" name="status" value="{{ status_filter }}">
-      <input type="text" name="q" value="{{ search_q }}" placeholder="Search email, student name, or ref..." class="input-control" style="font-size: 13px;">
-      <button type="submit" class="btn outline small">Search</button>
-      {% if search_q %}
-        <a href="?status={{ status_filter }}" class="btn outline small" style="color: var(--muted);">Clear</a>
-      {% endif %}
-    </form>
-  </div>
-
-  <!-- Payment Requests Table -->
-  <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm);">
-    {% if payment_requests %}
-      <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
-          <thead>
-            <tr style="background: var(--soft); color: var(--blue); border-bottom: 2px solid var(--line);">
-              <th style="padding: 14px 16px;">Req ID & Date</th>
-              <th style="padding: 14px 16px;">Student Learner</th>
-              <th style="padding: 14px 16px;">Bundle & Coins</th>
-              <th style="padding: 14px 16px;">Amount Paid</th>
-              <th style="padding: 14px 16px;">Method & Ref #</th>
-              <th style="padding: 14px 16px;">Proof (POP)</th>
-              <th style="padding: 14px 16px;">Status</th>
-              <th style="padding: 14px 16px; text-align: right;">Action</th>
+    <div style="overflow-x: auto;">
+      <table class="admin-tbl">
+        <thead>
+          <tr>
+            <th># / Date</th>
+            <th>Student</th>
+            <th>Pack &amp; Coins</th>
+            <th>Amount</th>
+            <th>Reference</th>
+            <th>POP</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in payment_requests %}
+            <tr style="{% if req.status == 'PENDING' %}background: #fffdf5;{% endif %}">
+              <td style="white-space: nowrap;">
+                <span style="font-weight: 800; color: var(--blue);">#{{ req.id }}</span>
+                <div style="font-size: 10.5px; color: var(--muted);">{{ req.created_at|date:"d M Y H:i" }}</div>
+              </td>
+              <td>
+                <div style="font-weight: 700;">{{ req.student.full_name|default:req.student.email }}</div>
+                <div style="font-size: 11px; color: var(--muted);">{{ req.student.email }}</div>
+              </td>
+              <td style="white-space: nowrap;">
+                <span style="font-weight: 600;">{{ req.bundle_name_snapshot|default:req.bundle.name|default:"Custom Pack" }}</span>
+                <div style="font-weight: 800; color: #b45309;"><i class="fa-solid fa-coins"></i> {{ req.coins_to_credit }} Coins</div>
+              </td>
+              <td style="font-weight: 800; color: #15803d; white-space: nowrap;">{{ currency_symbol }}{{ req.amount_paid }}</td>
+              <td>
+                <span style="font-family: monospace; font-size: 11.5px; background: var(--soft); padding: 2px 6px; border-radius: 4px; color: var(--blue); font-weight: 700;">{{ req.reference_number }}</span>
+                <div style="font-size: 10.5px; color: var(--muted);">{{ req.payment_method.title|default:"Bank EFT" }}</div>
+              </td>
+              <td style="white-space: nowrap;">
+                {% if req.proof_of_payment %}
+                  <a href="{{ req.proof_of_payment.url }}" target="_blank" rel="noopener" class="tbl-act-btn"><i class="fa-solid fa-file-invoice"></i> POP</a>
+                {% else %}
+                  <span style="color: var(--muted);">—</span>
+                {% endif %}
+              </td>
+              <td style="white-space: nowrap;">
+                {% if req.status == 'PENDING' %}
+                  <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 10px;">Pending</span>
+                {% elif req.status == 'APPROVED' %}
+                  <span class="badge" style="background: #dcfce7; color: #15803d; font-size: 10px;">Credited</span>
+                {% else %}
+                  <span class="badge" style="background: #fee2e2; color: #b91c1c; font-size: 10px;">Declined</span>
+                {% endif %}
+              </td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="tbl-act-btn" onclick="openPaymentDetailModal({
+                  id: '{{ req.id }}',
+                  student: '{{ req.student.full_name|default:req.student.email|escapejs }}',
+                  email: '{{ req.student.email|escapejs }}',
+                  phone: '{{ req.student.phone_number|default:""|escapejs }}',
+                  bundle: '{{ req.bundle_name_snapshot|default:req.bundle.name|default:"Custom Pack"|escapejs }}',
+                  coins: '{{ req.coins_to_credit }}',
+                  amount: '{{ currency_symbol }}{{ req.amount_paid }}',
+                  method: '{{ req.payment_method.title|default:"Bank EFT"|escapejs }}',
+                  ref: '{{ req.reference_number|escapejs }}',
+                  notes: '{{ req.student_notes|default:""|escapejs }}',
+                  adminNotes: '{{ req.admin_notes|default:""|escapejs }}',
+                  popUrl: '{% if req.proof_of_payment %}{{ req.proof_of_payment.url|escapejs }}{% endif %}',
+                  status: '{{ req.status }}',
+                  date: '{{ req.created_at|date:"d M Y H:i" }}'
+                })"><i class="fa-regular fa-eye"></i> Details</button>
+                {% if req.status == 'PENDING' %}
+                  <button type="button" class="tbl-act-btn" style="background: #16a34a; color: #fff; border-color: #16a34a;" onclick="approvePayment('{{ req.id }}', '{{ req.coins_to_credit }}', '{{ req.student.email|escapejs }}')">
+                    <i class="fa-solid fa-check"></i> Approve
+                  </button>
+                  <button type="button" class="tbl-act-btn" style="color: #dc2626; border-color: #fca5a5;" onclick="declinePayment('{{ req.id }}', '{{ req.student.email|escapejs }}')">
+                    <i class="fa-solid fa-xmark"></i> Decline
+                  </button>
+                {% endif %}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {% for req in payment_requests %}
-              <tr style="border-bottom: 1px solid var(--line); {% if req.status == 'PENDING' %}background: #fffdf5;{% endif %}">
-                <!-- ID & Date -->
-                <td style="padding: 14px 16px; white-space: nowrap;">
-                  <div style="font-weight: 800; color: var(--blue);">#{{ req.id }}</div>
-                  <div style="font-size: 11px; color: var(--muted);">{{ req.created_at|date:"d M Y, H:i" }}</div>
-                </td>
-
-                <!-- Student -->
-                <td style="padding: 14px 16px;">
-                  <div style="font-weight: 700; color: var(--text);">{{ req.student.full_name|default:req.student.email }}</div>
-                  <div style="font-size: 12px; color: var(--muted);">{{ req.student.email }}</div>
-                  {% if req.student.phone_number %}
-                    <div style="font-size: 11px; color: #16a34a; display: inline-flex; align-items: center; gap: 4px;">
-                      <i class="fa-solid fa-mobile-screen"></i> {{ req.student.phone_number }}
-                    </div>
-                  {% endif %}
-                </td>
-
-                <!-- Bundle & Coins -->
-                <td style="padding: 14px 16px;">
-                  <div style="font-weight: 700;">{{ req.bundle_name_snapshot|default:req.bundle.name|default:"Custom Pack" }}</div>
-                  <div style="font-size: 14px; font-weight: 900; color: #b45309; margin-top: 2px;">
-                    <i class="fa-solid fa-coins"></i> {{ req.coins_to_credit }} Coins
-                  </div>
-                </td>
-
-                <!-- Amount -->
-                <td style="padding: 14px 16px; font-weight: 800; color: #15803d; font-size: 14px;">
-                  {{ currency_symbol }}{{ req.amount_paid }}
-                  {% if req.rate_per_coin %}
-                    <div style="font-size: 11px; color: var(--muted); font-weight: normal; margin-top: 2px;">
-                      ({{ currency_symbol }}{{ req.rate_per_coin }}/coin)
-                    </div>
-                  {% endif %}
-                </td>
-
-                <!-- Method & Ref -->
-                <td style="padding: 14px 16px;">
-                  <div style="font-weight: 600; font-size: 12px; color: var(--text);">{{ req.payment_method.title|default:"Bank EFT" }}</div>
-                  <div style="font-family: monospace; font-size: 12px; background: var(--soft); padding: 3px 6px; border-radius: 4px; display: inline-block; margin-top: 4px; color: var(--blue); font-weight: 700;">
-                    {{ req.reference_number }}
-                  </div>
-                  {% if req.student_notes %}
-                    <div style="font-size: 11px; color: var(--muted); margin-top: 4px; max-width: 220px; line-height: 1.3;">
-                      <i class="fa-solid fa-comment-dots"></i> <i>"{{ req.student_notes }}"</i>
-                    </div>
-                  {% endif %}
-                </td>
-
-                <!-- Proof of Payment (POP) -->
-                <td style="padding: 14px 16px; white-space: nowrap;">
-                  {% if req.proof_of_payment %}
-                    <a href="{{ req.proof_of_payment.url }}" target="_blank" rel="noopener" class="btn outline small" style="padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px;">
-                      <i class="fa-solid fa-file-invoice"></i> Open POP &rarr;
-                    </a>
-                  {% else %}
-                    <span style="color: var(--muted); font-size: 12px;">No file</span>
-                  {% endif %}
-                </td>
-
-                <!-- Status -->
-                <td style="padding: 14px 16px;">
-                  {% if req.status == 'PENDING' %}
-                    <span style="background: #fef3c7; color: #b45309; font-weight: 800; font-size: 11px; padding: 4px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px;">
-                      <i class="fa-solid fa-clock"></i> Pending
-                    </span>
-                  {% elif req.status == 'APPROVED' %}
-                    <span style="background: #dcfce7; color: #15803d; font-weight: 800; font-size: 11px; padding: 4px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px;">
-                      <i class="fa-solid fa-check"></i> Credited
-                    </span>
-                    <div style="font-size: 10px; color: var(--muted); margin-top: 4px;">
-                      by {{ req.reviewed_by.email|default:"Admin" }}
-                    </div>
-                  {% else %}
-                    <span style="background: #fee2e2; color: #b91c1c; font-weight: 800; font-size: 11px; padding: 4px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px;">
-                      <i class="fa-solid fa-xmark"></i> Declined
-                    </span>
-                    {% if req.admin_notes %}
-                      <div style="font-size: 10px; color: #b91c1c; margin-top: 3px;">
-                        {{ req.admin_notes }}
-                      </div>
-                    {% endif %}
-                  {% endif %}
-                </td>
-
-                <!-- Actions -->
-                <td style="padding: 14px 16px; text-align: right; white-space: nowrap;">
-                  {% if req.status == 'PENDING' %}
-                    <div style="display: flex; gap: 6px; justify-content: flex-end;">
-                      <!-- Approve Button & Form -->
-                      <form method="POST" style="display: inline;" onsubmit="return confirm('Approve request #{{ req.id }} and credit {{ req.coins_to_credit }} coins to {{ req.student.email }}?');">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="approve">
-                        <input type="hidden" name="request_id" value="{{ req.id }}">
-                        <button type="submit" class="btn primary small" style="background: #16a34a; border-color: #16a34a; padding: 5px 12px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;">
-                          <i class="fa-solid fa-check"></i> Approve
-                        </button>
-                      </form>
-
-                      <!-- Decline Modal / Form -->
-                      <button type="button" class="btn outline small" style="color: #dc2626; border-color: #fca5a5; padding: 5px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px;" onclick="promptDecline('{{ req.id }}', '{{ req.student.email }}')">
-                        <i class="fa-solid fa-xmark"></i> Decline
-                      </button>
-                    </div>
-                  {% else %}
-                    <span style="font-size: 11px; color: var(--muted);">Processed</span>
-                  {% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <div style="padding: 40px; text-align: center; color: var(--muted);">
-        <i class="fa-solid fa-inbox" style="font-size: 32px; margin-bottom: 8px; display: block; color: var(--muted);"></i>
-        <p style="font-size: 14px;">No payment requests found for the selected filter.</p>
-        {% if status_filter != 'ALL' %}
-          <a href="?status=ALL" class="btn outline small" style="margin-top: 10px;">View All Requests</a>
-        {% endif %}
-      </div>
-    {% endif %}
+          {% empty %}
+            <tr><td colspan="8" style="padding: 28px; text-align: center; color: var(--muted);">No payment requests found under this filter.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
-
-  <!-- Admin Quick Navigation -->
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 30px;">
-    <a href="{% url 'accounts:dashboard' %}" class="btn outline small">&larr; Back to Dashboard</a>
-    <a href="{% url 'wallet:admin_credit_panel' %}" class="btn outline small">Manual Coin Credits Panel &rarr;</a>
-  </div>
-</section>
-
-<!-- Hidden Form for Decline Prompt -->
-<form id="declineForm" method="POST" style="display: none;">
-  {% csrf_token %}
-  <input type="hidden" name="action" value="reject">
-  <input type="hidden" name="request_id" id="declineReqId" value="">
-  <input type="hidden" name="admin_notes" id="declineReason" value="">
-</form>
+</div>
 
 <script>
-function promptDecline(reqId, studentEmail) {
-  const reason = prompt(`Enter reason for declining request #${reqId} (${studentEmail}):`, 'Payment reference or POP could not be verified.');
-  if (reason !== null && reason.trim() !== '') {
-    document.getElementById('declineReqId').value = reqId;
-    document.getElementById('declineReason').value = reason.trim();
-    document.getElementById('declineForm').submit();
+  function postPaymentAction(fd) {
+    fd.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
+    fd.append('is_ajax', '1');
+    return fetch('{% url "wallet:admin_payment_requests" %}?status={{ status_filter }}', {
+      method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd
+    }).then(r => r.json());
   }
-}
+
+  function openPaymentDetailModal(p) {
+    const popBtn = p.popUrl ? `<a href="${p.popUrl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;background:#eef2ff;color:#4f46e5;border-radius:6px;font-weight:700;text-decoration:none;font-size:12px;"><i class="fa-solid fa-file-invoice"></i> Open Proof of Payment ↗</a>` : '<span style="color:#94a3b8;">No POP uploaded</span>';
+    Swal.fire({
+      title: `Payment Request #${p.id}`,
+      width: 520,
+      html: `
+        <div style="text-align:left;font-size:12.5px;">
+          <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;width:34%;">Student</td><td><b>${p.student}</b><br><small>${p.email} ${p.phone ? '• ' + p.phone : ''}</small></td></tr>
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Bundle</td><td>${p.bundle} (<b style="color:#b45309;">${p.coins} Coins</b>)</td></tr>
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Amount</td><td style="font-weight:800;color:#15803d;">${p.amount} via ${p.method}</td></tr>
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Reference</td><td><code>${p.ref}</code></td></tr>
+            <tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Submitted</td><td>${p.date}</td></tr>
+            ${p.notes ? `<tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Student Note</td><td><i>${p.notes}</i></td></tr>` : ''}
+            ${p.adminNotes ? `<tr><td style="padding:5px 0;color:#64748b;font-weight:700;">Admin Note</td><td>${p.adminNotes}</td></tr>` : ''}
+          </table>
+          <div style="text-align:center;margin-top:8px;">${popBtn}</div>
+        </div>
+      `,
+      showDenyButton: p.status === 'PENDING',
+      showCancelButton: true,
+      confirmButtonText: p.status === 'PENDING' ? 'Approve & Credit' : 'Close',
+      denyButtonText: 'Decline',
+      confirmButtonColor: p.status === 'PENDING' ? '#16a34a' : '#4f46e5',
+      denyButtonColor: '#dc2626'
+    }).then(res => {
+      if (p.status === 'PENDING' && res.isConfirmed) approvePayment(p.id, p.coins, p.email);
+      else if (p.status === 'PENDING' && res.isDenied) declinePayment(p.id, p.email);
+    });
+  }
+
+  function approvePayment(reqId, coins, email) {
+    Swal.fire({
+      title: `Approve Request #${reqId}?`,
+      html: `Credit <b>${coins} coins</b> to <b>${email}</b>? Student will be notified by email.`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, Approve & Credit',
+      confirmButtonColor: '#16a34a'
+    }).then(res => {
+      if (res.isConfirmed) {
+        const fd = new FormData();
+        fd.append('action', 'approve');
+        fd.append('request_id', reqId);
+        postPaymentAction(fd).then(data => {
+          Swal.fire({ icon: data.status === 'success' ? 'success' : 'error', title: data.status === 'success' ? 'Approved!' : 'Error', text: data.message, confirmButtonColor: '#16a34a' })
+            .then(() => window.location.reload());
+        });
+      }
+    });
+  }
+
+  function declinePayment(reqId, email) {
+    Swal.fire({
+      title: `Decline Request #${reqId}`,
+      html: `Provide a reason for declining <b>${email}</b>'s payment proof:`,
+      input: 'textarea',
+      inputPlaceholder: 'e.g. Proof of payment unreadable or amount mismatch...',
+      showCancelButton: true,
+      confirmButtonText: 'Decline Request',
+      confirmButtonColor: '#dc2626'
+    }).then(res => {
+      if (res.isConfirmed) {
+        const fd = new FormData();
+        fd.append('action', 'reject');
+        fd.append('request_id', reqId);
+        fd.append('admin_notes', res.value || '');
+        postPaymentAction(fd).then(data => {
+          Swal.fire({ icon: 'success', title: 'Request Declined', text: data.message, confirmButtonColor: '#4f46e5' })
+            .then(() => window.location.reload());
+        });
+      }
+    });
+  }
 </script>
 {% endblock %}
