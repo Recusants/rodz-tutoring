@@ -244,14 +244,16 @@ class AccountsTestCase(TestCase):
 
     def test_user_registration_flow(self):
         res = self.client.post('/accounts/register/', {
+            'account_type': 'student',
             'email': 'brandnewlearner@example.com',
             'full_name': 'Brand New Student',
             'phone_number': '+27 71 234 5678',
             'grade': 'Grade 11',
             'curriculum': 'CAPS',
+            'guardian_name': 'Parent Name',
+            'guardian_phone': '+27 82 111 2222',
             'password': 'SecurePassword987!',
             'password_confirm': 'SecurePassword987!',
-            'is_student': True,
         }, follow=True)
         self.assertEqual(res.status_code, 200)
         new_user = CustomUser.objects.filter(email='brandnewlearner@example.com').first()
@@ -449,12 +451,14 @@ class EmailNotificationTestCase(TestCase):
 
         mail.outbox.clear()
         response = self.client.post('/accounts/register/', {
+            'account_type': 'student',
             'full_name': 'New Learner',
             'email': 'newlearner@example.com',
             'phone_number': '+27 74 111 2222',
             'grade': 'Grade 12',
             'curriculum': 'Caps',
-            'is_student': 'on',
+            'guardian_name': 'Learner Parent',
+            'guardian_phone': '+27 82 999 0000',
             'password': 'StrongPass123!',
             'password_confirm': 'StrongPass123!',
         }, follow=True)
@@ -597,6 +601,90 @@ class EmailNotificationTestCase(TestCase):
         self.assertEqual(user.guardian_relationship, 'Father')
         self.assertEqual(user.guardian_phone, '+27 83 777 8888')
         self.assertEqual(user.guardian_email, 'david@example.com')
+
+    def test_student_grade_7_to_12_requires_guardian_details(self):
+        res = self.client.post('/accounts/register/', {
+            'account_type': 'student',
+            'full_name': 'Minor Learner',
+            'email': 'minor@example.com',
+            'phone_number': '+27 74 222 3333',
+            'grade': 'Grade 9',
+            'curriculum': 'Caps',
+            'password': 'StrongPass123!',
+            'password_confirm': 'StrongPass123!',
+        })
+        self.assertEqual(res.status_code, 200)
+        self.assertFalse(CustomUser.objects.filter(email='minor@example.com').exists())
+        self.assertContains(res, 'Parent / Guardian full name is required')
+        self.assertContains(res, 'Parent / Guardian phone / WhatsApp number is required')
+
+    def test_student_alumni_does_not_require_guardian_details(self):
+        res = self.client.post('/accounts/register/', {
+            'account_type': 'student',
+            'full_name': 'Adult Alumni',
+            'email': 'alumni@example.com',
+            'phone_number': '+27 74 444 5555',
+            'grade': 'Alumni/Other',
+            'curriculum': 'IEB',
+            'password': 'StrongPass123!',
+            'password_confirm': 'StrongPass123!',
+        }, follow=True)
+        self.assertEqual(res.status_code, 200)
+        user = CustomUser.objects.get(email='alumni@example.com')
+        self.assertTrue(user.is_student)
+        self.assertFalse(user.is_tutor)
+        self.assertEqual(user.grade, 'Alumni/Other')
+        self.assertEqual(user.guardian_name, '')
+
+    def test_tutor_registration_clears_guardian_and_sets_pending(self):
+        dummy_pic = SimpleUploadedFile(
+            'headshot.jpg',
+            b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x01\x00`\x00`\x00\x00\xff\xdb\x00C\x00\x08\x06\x06\x07\x06\x05\x08\x07\x07\x07\t\t\x08\n\x0c\x14\r\x0c\x0b\x0b\x0c\x19\x12\x13\x0f\x14\x1d\x1a\x1f\x1e\x1d\x1a\x1c\x1c $.\' ",#\x1c\x1c(7),01444\x1f\'9=82<.342\xff\xc0\x00\x0b\x08\x00\x01\x00\x01\x01\x01\x11\x00\xff\xc4\x00\x1f\x00\x00\x01\x05\x01\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\xff\xda\x00\x08\x01\x01\x00\x00?\x00\xbf\x00\xff\xd9',
+            content_type='image/jpeg',
+        )
+        res = self.client.post('/accounts/register/', {
+            'account_type': 'tutor',
+            'full_name': 'Dr. Tutor',
+            'email': 'cleantutor@example.com',
+            'phone_number': '+27 74 666 7777',
+            'grade': 'Grade 12',
+            'curriculum': 'Caps',
+            'guardian_name': 'Should Be Cleared',
+            'guardian_phone': '+27 82 000 0000',
+            'profile_picture': dummy_pic,
+            'bio': '10 years Physics teaching.',
+            'password': 'StrongPass123!',
+            'password_confirm': 'StrongPass123!',
+        }, follow=True)
+        self.assertEqual(res.status_code, 200)
+        user = CustomUser.objects.get(email='cleantutor@example.com')
+        self.assertEqual(user.tutor_status, 'PENDING')
+        self.assertFalse(user.is_tutor)
+        self.assertEqual(user.grade, 'Alumni/Other')
+        self.assertEqual(user.guardian_name, '')
+        self.assertEqual(user.guardian_phone, '')
+
+    def test_login_preserves_next_redirect_url(self):
+        admin = CustomUser.objects.create_superuser(
+            email='redirect_admin@example.com',
+            password='AdminPassword123!',
+        )
+        # Unauthenticated visit to protected admin pricing page redirects to login with ?next=
+        res = self.client.get('/wallet/admin/pricing/')
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res['Location'], '/accounts/login/?next=/wallet/admin/pricing/')
+
+        # Login page preserves hidden next field
+        login_page = self.client.get(res['Location'])
+        self.assertContains(login_page, 'name="next" value="/wallet/admin/pricing/"')
+
+        # POSTing credentials redirects directly back to /wallet/admin/pricing/
+        post_res = self.client.post('/accounts/login/', {
+            'email': admin.email,
+            'password': 'AdminPassword123!',
+            'next': '/wallet/admin/pricing/',
+        })
+        self.assertRedirects(post_res, '/wallet/admin/pricing/')
 
 
 

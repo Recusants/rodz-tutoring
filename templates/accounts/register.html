@@ -4,16 +4,77 @@
 {% block title %}Create an Account | Rodz Tutoring{% endblock %}
 
 {% block content %}
+<style>
+  .role-tab-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background: var(--soft);
+    padding: 6px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--line);
+    margin-bottom: 22px;
+  }
+  .role-tab-btn {
+    border: 1.5px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 12px 10px;
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.18s ease;
+  }
+  .role-tab-btn i {
+    font-size: 17px;
+  }
+  .role-tab-btn small {
+    font-weight: 500;
+    font-size: 11px;
+    opacity: 0.85;
+  }
+  .role-tab-btn:hover {
+    color: var(--blue);
+    background: rgba(255, 255, 255, 0.7);
+  }
+  .role-tab-btn.active {
+    background: #ffffff;
+    color: var(--blue);
+    border-color: var(--blue);
+    box-shadow: 0 2px 8px rgba(24, 47, 104, 0.12);
+  }
+</style>
+
 <div class="form-card">
-  <div style="text-align: center; margin-bottom: 24px;">
+  <div style="text-align: center; margin-bottom: 20px;">
     <h2>CREATE YOUR ACCOUNT</h2>
-    <p style="color: var(--muted); font-size: 13px; margin-top: 6px;">
+    <p id="registerSubtitle" style="color: var(--muted); font-size: 13px; margin-top: 6px;">
       Join Rodz Tutoring to access curriculum study packs, lessons, and tests.
     </p>
   </div>
 
-  <form method="POST" action="{% url 'accounts:register' %}" enctype="multipart/form-data">
+  <form method="POST" action="{% url 'accounts:register' %}" enctype="multipart/form-data" id="registerForm">
     {% csrf_token %}
+    {{ form.account_type }}
+
+    <!-- Top 2-Tab Role Switcher -->
+    <div class="role-tab-grid" role="tablist" aria-label="Select account type">
+      <button type="button" class="role-tab-btn active" id="tabStudent" role="tab" aria-selected="true" onclick="setAccountType('student')">
+        <i class="fa-solid fa-user-graduate"></i>
+        <span>Student / Learner</span>
+        <small>Study packs, quizzes &amp; lessons</small>
+      </button>
+      <button type="button" class="role-tab-btn" id="tabTutor" role="tab" aria-selected="false" onclick="setAccountType('tutor')">
+        <i class="fa-solid fa-chalkboard-user"></i>
+        <span>Tutor / Instructor</span>
+        <small>Teach &amp; publish courses</small>
+      </button>
+    </div>
 
     {% if form.non_field_errors %}
       <div class="alert error">
@@ -23,6 +84,7 @@
       </div>
     {% endif %}
 
+    <!-- Common Account Fields -->
     <div class="form-group">
       <label class="form-label">Email Address (Login ID) *</label>
       {{ form.email }}
@@ -39,33 +101,38 @@
       <label class="form-label">WhatsApp / Contact Phone Number *</label>
       {{ form.phone_number }}
       {% if form.phone_number.errors %}<div class="form-error">{{ form.phone_number.errors.0 }}</div>{% endif %}
-      <small style="color: var(--muted); font-size: 11px;">Required for student communications and tutor verification.</small>
+      <small style="color: var(--muted); font-size: 11px;">Used for WhatsApp support and account verification.</small>
     </div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-      <div class="form-group">
+    <!-- Academic Row: Grade (Student only) + Curriculum (Both) -->
+    <div id="academicRow" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+      <div class="form-group" id="gradeFieldGroup">
         <label class="form-label">Current Grade</label>
         {{ form.grade }}
+        {% if form.grade.errors %}<div class="form-error">{{ form.grade.errors.0 }}</div>{% endif %}
       </div>
 
-      <div class="form-group">
-        <label class="form-label">Curriculum</label>
+      <div class="form-group" id="curriculumFieldGroup">
+        <label class="form-label" id="curriculumLabel">Curriculum</label>
         {{ form.curriculum }}
+        {% if form.curriculum.errors %}<div class="form-error">{{ form.curriculum.errors.0 }}</div>{% endif %}
       </div>
     </div>
 
-    <!-- Parent / Guardian Details Section -->
-    <div style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+    <!-- Student-Only: Parent / Guardian Details (Required for Grades 7–12, Hidden for Alumni/Other & Tutors) -->
+    <div id="guardianFieldsWrapper" style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; flex-wrap: wrap;">
         <label class="form-label" style="margin-bottom: 0; color: var(--blue);">
           <i class="fa-solid fa-user-shield"></i> Parent / Guardian Details
         </label>
-        <small style="color: var(--muted); font-size: 11px;">Recommended for learners</small>
+        <small style="color: #991b1b; background: #fee2e2; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;">
+          Required for Grades 7–12
+        </small>
       </div>
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
         <div class="form-group" style="margin-bottom: 12px;">
-          <label class="form-label">Guardian Full Name</label>
+          <label class="form-label">Guardian Full Name *</label>
           {{ form.guardian_name }}
           {% if form.guardian_name.errors %}<div class="form-error">{{ form.guardian_name.errors.0 }}</div>{% endif %}
         </div>
@@ -79,7 +146,7 @@
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
         <div class="form-group" style="margin-bottom: 0;">
-          <label class="form-label">Guardian Phone / WhatsApp</label>
+          <label class="form-label">Guardian Phone / WhatsApp *</label>
           {{ form.guardian_phone }}
           {% if form.guardian_phone.errors %}<div class="form-error">{{ form.guardian_phone.errors.0 }}</div>{% endif %}
         </div>
@@ -92,57 +159,41 @@
       </div>
     </div>
 
-    <!-- Account Roles Section (Combination of Student and Tutor) -->
-    <div style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px;">
-      <label class="form-label" style="margin-bottom: 8px;">Select Account Roles</label>
-      <div style="display: flex; flex-wrap: wrap; gap: 12px 20px;">
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; font-weight: 600;">
-          {{ form.is_student }} <span>Student / Learner</span>
-        </label>
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; font-weight: 600;">
-          {{ form.is_tutor }} <span>Tutor / Instructor</span>
-        </label>
+    <!-- Tutor-Only: Application Verification Box -->
+    <div id="tutorFieldsWrapper" style="display: none; background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px;">
+      <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 14px; font-size: 12px; color: #1e40af; line-height: 1.5;">
+        <i class="fa-solid fa-shield-halved" style="color: #2563eb;"></i> <b>Tutor Verification Notice:</b>
+        Tutor registrations undergo manual review by site administrators. Upload a clear headshot photo below. While your application is pending review, you can still explore the learning vault.
       </div>
-      <small style="color: var(--muted); font-size: 11px; display: block; margin-top: 6px;">
-        You can check both if you are a learner who also tutors other grades.
-      </small>
 
-      <!-- Tutor Application Verification Box -->
-      <div id="tutorFieldsWrapper" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line);">
-        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-sm); padding: 12px; margin-bottom: 12px; font-size: 12px; color: #1e40af; line-height: 1.5;">
-          <i class="fa-solid fa-shield-halved" style="color: #2563eb;"></i> <b>Tutor Verification Notice:</b>
-          Tutor registrations undergo a manual review by site administrators. Please provide a clear headshot photo. While your application is pending review, you will have full student access to browse and practice.
-        </div>
+      <div class="form-group">
+        <label class="form-label">Profile Picture (Headshot) *</label>
+        {{ form.profile_picture }}
+        {% if form.profile_picture.errors %}<div class="form-error">{{ form.profile_picture.errors.0 }}</div>{% endif %}
+        <small style="color: var(--muted); font-size: 11px;">Upload a clear headshot or formal photo for admin review and student confidence.</small>
+      </div>
 
-        <div class="form-group">
-          <label class="form-label">Profile Picture *</label>
-          {{ form.profile_picture }}
-          {% if form.profile_picture.errors %}<div class="form-error">{{ form.profile_picture.errors.0 }}</div>{% endif %}
-          <small style="color: var(--muted); font-size: 11px;">Upload a clear headshot or formal photo for admin review and student confidence.</small>
-        </div>
-
-        <div class="form-group" style="margin-bottom: 0;">
-          <label class="form-label">Tutor Qualifications & Subjects Taught</label>
-          {{ form.bio }}
-          {% if form.bio.errors %}<div class="form-error">{{ form.bio.errors.0 }}</div>{% endif %}
-        </div>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label class="form-label">Tutor Qualifications &amp; Subjects Taught</label>
+        {{ form.bio }}
+        {% if form.bio.errors %}<div class="form-error">{{ form.bio.errors.0 }}</div>{% endif %}
       </div>
     </div>
 
     <div class="form-group">
-      <label class="form-label">Password</label>
+      <label class="form-label">Password *</label>
       {{ form.password }}
       {% if form.password.errors %}<div class="form-error">{{ form.password.errors.0 }}</div>{% endif %}
     </div>
 
     <div class="form-group">
-      <label class="form-label">Confirm Password</label>
+      <label class="form-label">Confirm Password *</label>
       {{ form.password_confirm }}
       {% if form.password_confirm.errors %}<div class="form-error">{{ form.password_confirm.errors.0 }}</div>{% endif %}
     </div>
 
-    <button type="submit" class="btn primary" style="width: 100%; margin-top: 10px; padding: 13px;">
-      COMPLETE REGISTRATION &rarr;
+    <button type="submit" id="registerSubmitBtn" class="btn primary" style="width: 100%; margin-top: 10px; padding: 13px;">
+      COMPLETE STUDENT REGISTRATION &rarr;
     </button>
   </form>
 
@@ -152,22 +203,74 @@
 </div>
 
 <script>
-  const tutorCheckbox = document.getElementById('id_is_tutor');
-  const tutorWrapper = document.getElementById('tutorFieldsWrapper');
+  const SCHOOL_GRADES = new Set(['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']);
 
-  function updateTutorFieldsVisibility() {
-    if (tutorCheckbox && tutorWrapper) {
-      if (tutorCheckbox.checked) {
-        tutorWrapper.style.display = 'block';
-      } else {
-        tutorWrapper.style.display = 'none';
-      }
+  function setAccountType(type) {
+    const accountTypeInput = document.getElementById('id_account_type');
+    const tabStudent = document.getElementById('tabStudent');
+    const tabTutor = document.getElementById('tabTutor');
+    const academicRow = document.getElementById('academicRow');
+    const gradeFieldGroup = document.getElementById('gradeFieldGroup');
+    const curriculumLabel = document.getElementById('curriculumLabel');
+    const tutorWrapper = document.getElementById('tutorFieldsWrapper');
+    const subtitle = document.getElementById('registerSubtitle');
+    const submitBtn = document.getElementById('registerSubmitBtn');
+    const profilePicInput = document.getElementById('id_profile_picture');
+
+    const isTutor = (type === 'tutor');
+    if (accountTypeInput) accountTypeInput.value = isTutor ? 'tutor' : 'student';
+
+    tabStudent.classList.toggle('active', !isTutor);
+    tabStudent.setAttribute('aria-selected', !isTutor ? 'true' : 'false');
+    tabTutor.classList.toggle('active', isTutor);
+    tabTutor.setAttribute('aria-selected', isTutor ? 'true' : 'false');
+
+    gradeFieldGroup.style.display = isTutor ? 'none' : 'block';
+    academicRow.style.gridTemplateColumns = isTutor ? '1fr' : '1fr 1fr';
+    curriculumLabel.textContent = isTutor ? 'Primary Curriculum Taught' : 'Curriculum';
+    tutorWrapper.style.display = isTutor ? 'block' : 'none';
+
+    if (profilePicInput) {
+      profilePicInput.required = isTutor;
     }
+
+    subtitle.textContent = isTutor
+      ? 'Apply to become a verified tutor and publish study bundles on Rodz Tutoring.'
+      : 'Join Rodz Tutoring to access curriculum study packs, lessons, and tests.';
+
+    submitBtn.innerHTML = isTutor
+      ? 'SUBMIT TUTOR APPLICATION &rarr;'
+      : 'COMPLETE STUDENT REGISTRATION &rarr;';
+
+    updateGuardianVisibility();
   }
 
-  if (tutorCheckbox) {
-    tutorCheckbox.addEventListener('change', updateTutorFieldsVisibility);
-    updateTutorFieldsVisibility();
+  function updateGuardianVisibility() {
+    const accountTypeInput = document.getElementById('id_account_type');
+    const gradeSelect = document.getElementById('id_grade');
+    const guardianWrapper = document.getElementById('guardianFieldsWrapper');
+    const guardianName = document.getElementById('id_guardian_name');
+    const guardianPhone = document.getElementById('id_guardian_phone');
+
+    const isStudent = !accountTypeInput || accountTypeInput.value !== 'tutor';
+    const selectedGrade = gradeSelect ? gradeSelect.value : '';
+    const needsGuardian = isStudent && SCHOOL_GRADES.has(selectedGrade);
+
+    if (guardianWrapper) {
+      guardianWrapper.style.display = needsGuardian ? 'block' : 'none';
+    }
+    if (guardianName) guardianName.required = needsGuardian;
+    if (guardianPhone) guardianPhone.required = needsGuardian;
   }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const gradeSelect = document.getElementById('id_grade');
+    if (gradeSelect) {
+      gradeSelect.addEventListener('change', updateGuardianVisibility);
+    }
+    const accountTypeInput = document.getElementById('id_account_type');
+    const initialType = (accountTypeInput && accountTypeInput.value === 'tutor') ? 'tutor' : 'student';
+    setAccountType(initialType);
+  });
 </script>
 {% endblock %}

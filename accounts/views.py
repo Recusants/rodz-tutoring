@@ -50,8 +50,18 @@ def register_view(request):
 @never_cache
 @ensure_csrf_cookie
 def login_view(request):
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    next_url = (request.POST.get('next') or request.GET.get('next') or '').strip()
+    if next_url and not url_has_allowed_host_and_scheme(
+        url=next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = ''
+
     if request.user.is_authenticated:
-        return redirect('accounts:dashboard')
+        return redirect(next_url or 'accounts:dashboard')
 
     if request.method == 'POST':
         form = LoginForm(request, data=request.POST)
@@ -59,12 +69,11 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
             messages.success(request, f'Welcome back, {user.full_name or user.email}!')
-            next_url = request.GET.get('next')
-            return redirect(next_url if next_url else 'accounts:dashboard')
+            return redirect(next_url or 'accounts:dashboard')
     else:
         form = LoginForm(request)
 
-    return render(request, 'accounts/login.html', {'form': form})
+    return render(request, 'accounts/login.html', {'form': form, 'next': next_url})
 
 
 def logout_view(request):

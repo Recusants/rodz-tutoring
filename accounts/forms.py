@@ -24,6 +24,18 @@ class CurriculumChoiceField(forms.ChoiceField):
 
 
 class RegistrationForm(forms.ModelForm):
+    SCHOOL_GRADES = {'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'}
+    ACCOUNT_TYPE_CHOICES = [
+        ('student', 'Student / Learner'),
+        ('tutor', 'Tutor / Instructor'),
+    ]
+
+    account_type = forms.ChoiceField(
+        choices=ACCOUNT_TYPE_CHOICES,
+        initial='student',
+        required=False,
+        widget=forms.HiddenInput(attrs={'id': 'id_account_type'})
+    )
     curriculum = CurriculumChoiceField(
         choices=CustomUser.CURRICULUM_CHOICES,
         initial='Caps',
@@ -55,17 +67,17 @@ class RegistrationForm(forms.ModelForm):
             'is_student', 'is_tutor', 'profile_picture', 'bio'
         ]
         widgets = {
-            'email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'student@example.com'}),
+            'email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'you@example.com'}),
             'full_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Full Name'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'WhatsApp Phone Number (e.g. +27 74 123 4567)'}),
-            'grade': forms.Select(attrs={'class': 'form-input'}),
+            'grade': forms.Select(attrs={'class': 'form-input', 'id': 'id_grade'}),
             'curriculum': forms.Select(attrs={'class': 'form-input'}),
-            'guardian_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Parent / Guardian Full Name'}),
-            'guardian_relationship': forms.Select(attrs={'class': 'form-input'}),
-            'guardian_phone': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Guardian Phone / WhatsApp (e.g. +27 82 123 4567)'}),
-            'guardian_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'guardian@example.com'}),
-            'is_student': forms.CheckboxInput(attrs={'class': 'form-checkbox', 'id': 'id_is_student'}),
-            'is_tutor': forms.CheckboxInput(attrs={'class': 'form-checkbox', 'id': 'id_is_tutor'}),
+            'guardian_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Parent / Guardian Full Name', 'id': 'id_guardian_name'}),
+            'guardian_relationship': forms.Select(attrs={'class': 'form-input', 'id': 'id_guardian_relationship'}),
+            'guardian_phone': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Guardian Phone / WhatsApp (e.g. +27 82 123 4567)', 'id': 'id_guardian_phone'}),
+            'guardian_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'guardian@example.com', 'id': 'id_guardian_email'}),
+            'is_student': forms.HiddenInput(),
+            'is_tutor': forms.HiddenInput(),
         }
 
     def clean(self):
@@ -75,14 +87,20 @@ class RegistrationForm(forms.ModelForm):
         if password and password_confirm and password != password_confirm:
             self.add_error('password_confirm', 'Passwords do not match.')
 
-        # Ensure at least one role is selected
-        is_student = cleaned_data.get('is_student')
-        is_tutor = cleaned_data.get('is_tutor')
-        if not is_student and not is_tutor:
-            cleaned_data['is_student'] = True
+        account_type = (cleaned_data.get('account_type') or '').strip().lower()
+        is_tutor_signup = (account_type == 'tutor') or (not account_type and bool(cleaned_data.get('is_tutor')))
 
-        # If applying for tutor, validate photo and contact details
-        if is_tutor:
+        if is_tutor_signup:
+            cleaned_data['account_type'] = 'tutor'
+            cleaned_data['is_tutor'] = True
+            cleaned_data['is_student'] = True
+            # Tutors are educators — clear school grade & guardian fields
+            cleaned_data['grade'] = 'Alumni/Other'
+            cleaned_data['guardian_name'] = ''
+            cleaned_data['guardian_relationship'] = ''
+            cleaned_data['guardian_phone'] = ''
+            cleaned_data['guardian_email'] = ''
+
             email = cleaned_data.get('email')
             phone = cleaned_data.get('phone_number')
             pic = cleaned_data.get('profile_picture')
@@ -92,6 +110,26 @@ class RegistrationForm(forms.ModelForm):
                 self.add_error('phone_number', 'A WhatsApp / phone number is required for tutor verification.')
             if not pic:
                 self.add_error('profile_picture', 'Please upload a profile photo for admin verification.')
+        else:
+            cleaned_data['account_type'] = 'student'
+            cleaned_data['is_student'] = True
+            cleaned_data['is_tutor'] = False
+            # Clear tutor-only fields on student registration
+            cleaned_data['profile_picture'] = None
+            cleaned_data['bio'] = ''
+
+            grade = (cleaned_data.get('grade') or '').strip()
+            if grade in self.SCHOOL_GRADES:
+                if not (cleaned_data.get('guardian_name') or '').strip():
+                    self.add_error('guardian_name', 'Parent / Guardian full name is required for school learners (Grades 7–12).')
+                if not (cleaned_data.get('guardian_phone') or '').strip():
+                    self.add_error('guardian_phone', 'Parent / Guardian phone / WhatsApp number is required for school learners (Grades 7–12).')
+            else:
+                # Alumni/Other learners do not need guardian details
+                cleaned_data['guardian_name'] = ''
+                cleaned_data['guardian_relationship'] = ''
+                cleaned_data['guardian_phone'] = ''
+                cleaned_data['guardian_email'] = ''
 
         return cleaned_data
 
@@ -100,14 +138,21 @@ class RegistrationForm(forms.ModelForm):
         user = super().save(commit=False)
         user.set_password(self.cleaned_data['password'])
 
-        is_tutor_applied = self.cleaned_data.get('is_tutor')
+        is_tutor_applied = self.cleaned_data.get('account_type') == 'tutor' or bool(self.cleaned_data.get('is_tutor'))
         if is_tutor_applied:
             # Tutors require admin manual review before is_tutor is enabled
             user.is_tutor = False
             user.tutor_status = 'PENDING'
             user.tutor_applied_at = timezone.now()
             user.is_student = True
+            user.grade = 'Alumni/Other'
+            user.guardian_name = ''
+            user.guardian_relationship = ''
+            user.guardian_phone = ''
+            user.guardian_email = ''
         else:
+            user.is_student = True
+            user.is_tutor = False
             user.tutor_status = 'NONE'
 
         if commit:
