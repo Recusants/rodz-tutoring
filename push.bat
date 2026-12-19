@@ -155,7 +155,7 @@ echo                    PUSH SUCCESSFUL!
 echo ============================================================
 echo.
 echo GitHub Actions is now:
-echo   1. Building Docker image & publishing :latest and :!TAG_NAME! to Docker Hub
+echo   1. Building Docker image ^& publishing :latest and :!TAG_NAME! to Docker Hub
 echo   2. Automatically deploying and updating AWS EC2 instance!
 echo.
 
