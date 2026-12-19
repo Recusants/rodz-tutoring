@@ -16,6 +16,14 @@ from .models import (
 from .forms import CoinPaymentActivationForm
 from content_hub.models import ContentItem
 from accounts.models import CustomUser
+from accounts.emails import (
+    send_payment_request_submitted_emails,
+    send_payment_request_decision_email,
+    send_manual_coin_credit_email,
+    send_coin_transfer_emails,
+    send_coin_cashout_emails,
+    send_course_unlocked_emails,
+)
 
 
 def is_admin_or_staff(user):
@@ -48,6 +56,7 @@ def buy_coins_view(request):
             req_obj.bundle_price_snapshot = req_obj.bundle.price_zar
             req_obj.rate_per_coin = round(req_obj.bundle.price_zar / req_obj.bundle.coins, 4) if req_obj.bundle.coins else 0
             req_obj.save()
+            send_payment_request_submitted_emails(req_obj, request=request)
             messages.success(
                 request,
                 f"🎉 Payment activation request for {req_obj.coins_to_credit} coins (R{req_obj.amount_paid}) has been submitted! "
@@ -180,6 +189,8 @@ def unlock_course_view(request, course_slug):
                     expires_at=course_unlock.expires_at
                 )
 
+        send_course_unlocked_emails(request.user, course, final_price, request=request)
+
         messages.success(
             request, 
             f"🎉 Congratulations! You have successfully unlocked the complete course bundle '{course.title}' for {final_price} coins!"
@@ -238,6 +249,7 @@ def admin_payment_requests_view(request):
                 tx_desc = f"Payment Approved: {bundle_title} (Ref: {coin_req.reference_number})"
                 system_wallet = SystemWallet.get_instance()
                 system_wallet.deduct_for_purchase(student_wallet, coin_req.coins_to_credit, description=tx_desc, admin_user=request.user)
+                send_payment_request_decision_email(coin_req, approved=True, new_balance=student_wallet.coins, request=request)
 
                 messages.success(
                     request,
@@ -252,6 +264,7 @@ def admin_payment_requests_view(request):
             coin_req.reviewed_at = timezone.now()
             coin_req.admin_notes = admin_note or 'Proof of payment could not be verified.'
             coin_req.save()
+            send_payment_request_decision_email(coin_req, approved=False, request=request)
             messages.info(request, f"❌ Request #{coin_req.id} for {coin_req.student.email} has been marked as DECLINED.")
             return redirect(f"{request.path}?status={status_filter}")
 
@@ -286,6 +299,7 @@ def admin_credit_panel_view(request):
                 target_user = CustomUser.objects.get(email=student_email)
                 target_wallet, _ = StudentWallet.objects.get_or_create(user=target_user)
                 target_wallet.credit_coins(amount, description=note, admin_user=request.user)
+                send_manual_coin_credit_email(target_user, amount, target_wallet.coins, note=note, request=request)
                 messages.success(
                     request, 
                     f"Successfully credited {amount} coins to {target_user.email}! New balance: {target_wallet.coins} coins."
@@ -508,6 +522,17 @@ def transfer_coins_view(request):
         # Execute atomic transfer (zero admin approval needed)
         try:
             tx_sender, tx_recipient = wallet.transfer_coins_to(recipient_user, amount, note=note)
+            recipient_wallet, _ = StudentWallet.objects.get_or_create(user=recipient_user)
+            send_coin_transfer_emails(
+                user,
+                recipient_user,
+                amount,
+                transfer_fee,
+                wallet.coins,
+                recipient_wallet.coins,
+                note=note,
+                request=request,
+            )
             success_msg = f"🎉 Successfully transferred {amount} coins to {recipient_user.full_name or recipient_user.email} (Platform fee: {transfer_fee} coins)!"
             if is_ajax:
                 return JsonResponse({
@@ -586,6 +611,15 @@ def sell_coins_view(request):
         # Debit user wallet & add coins to SystemWallet
         desc = f"Coins Cashed Out: {coins_to_sell} coins -> {system_wallet.currency_symbol}{payout_amount} ({bank_name} {account_number})"
         system_wallet.add_from_sale(wallet, coins_to_sell, payout_amount=payout_amount, description=desc, user=request.user)
+        send_coin_cashout_emails(
+            request.user,
+            coins_to_sell,
+            payout_amount,
+            system_wallet.currency_symbol,
+            bank_name,
+            account_holder,
+            request=request,
+        )
 
         success_msg = f"🎉 Successfully sold {coins_to_sell} coins for {system_wallet.currency_symbol}{payout_amount}! Payout has been queued to your bank account."
         if is_ajax:

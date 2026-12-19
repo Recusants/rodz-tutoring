@@ -210,42 +210,54 @@ class StyledSetPasswordForm(SetPasswordForm):
 
 class AdminSystemSettingsForm(forms.Form):
     system_email = forms.EmailField(
-        label="System Sender Email",
-        help_text="Sender address shown on password reset emails and system alerts",
+        label="System Sender Email (Verified From Address)",
+        help_text="Sender address shown on password resets & notifications (must be verified in Brevo/Resend/SendGrid/SES)",
         widget=forms.EmailInput(attrs={'class': 'form-input'})
     )
     notification_email = forms.EmailField(
-        label="Notification Recipient Email",
-        help_text="Admin address where new user alerts, inquiries, and orders are sent",
+        label="Admin Notification Email",
+        help_text="Admin address where tutor applications, course submissions, payment proofs, and cash-out alerts are sent",
+        widget=forms.EmailInput(attrs={'class': 'form-input'})
+    )
+    contact_form_recipient_email = forms.EmailField(
+        label="Contact Form Recipient Email",
+        required=False,
+        help_text="Inbox that receives messages submitted through the public Contact page",
         widget=forms.EmailInput(attrs={'class': 'form-input'})
     )
     email_host = forms.CharField(
         label="SMTP Email Host Server",
-        help_text="e.g. smtp.gmail.com, mail.rodztutoring.co.za",
-        widget=forms.TextInput(attrs={'class': 'form-input'})
+        help_text="e.g. smtp-relay.brevo.com, smtp.resend.com, smtp.sendgrid.net, email-smtp.eu-west-1.amazonaws.com",
+        widget=forms.TextInput(attrs={'class': 'form-input', 'id': 'id_email_host'})
     )
     email_port = forms.IntegerField(
         label="SMTP Port",
-        help_text="e.g. 587 (TLS), 465 (SSL), or 25",
-        widget=forms.NumberInput(attrs={'class': 'form-input'})
+        help_text="Usually 587 (STARTTLS) or 465 (SSL)",
+        widget=forms.NumberInput(attrs={'class': 'form-input', 'id': 'id_email_port'})
     )
     email_host_user = forms.CharField(
-        label="SMTP Account / Username",
+        label="SMTP Username / Login",
         required=False,
-        help_text="Your email address or username on the mail server",
-        widget=forms.TextInput(attrs={'class': 'form-input'})
+        help_text="Brevo SMTP login, 'resend' (for Resend), 'apikey' (for SendGrid), or AWS SES SMTP username",
+        widget=forms.TextInput(attrs={'class': 'form-input', 'id': 'id_email_host_user'})
     )
     email_host_password = forms.CharField(
-        label="SMTP / App Password",
+        label="SMTP Password / API Key",
         required=False,
-        help_text="Google App Password (16 characters) or email account password (leave blank to keep existing password)",
+        help_text="Provider SMTP key / API key (leave blank to keep existing password)",
         widget=forms.PasswordInput(attrs={'class': 'form-input', 'placeholder': '••••••••••••••••'})
     )
     email_use_tls = forms.BooleanField(
-        label="Use TLS Encryption",
+        label="Use TLS (STARTTLS — Port 587)",
         required=False,
         initial=True,
-        widget=forms.CheckboxInput(attrs={'class': 'form-checkbox'})
+        widget=forms.CheckboxInput(attrs={'class': 'form-checkbox', 'id': 'id_email_use_tls'})
+    )
+    email_use_ssl = forms.BooleanField(
+        label="Use SSL (Port 465)",
+        required=False,
+        initial=False,
+        widget=forms.CheckboxInput(attrs={'class': 'form-checkbox', 'id': 'id_email_use_ssl'})
     )
     whatsapp_phone = forms.CharField(
         label="WhatsApp Number (Numeric Format for Links)",
@@ -257,6 +269,14 @@ class AdminSystemSettingsForm(forms.Form):
         help_text="e.g. +27 74 568 5212 (as shown to learners on the website)",
         widget=forms.TextInput(attrs={'class': 'form-input'})
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('email_use_tls') and cleaned.get('email_use_ssl'):
+            raise forms.ValidationError(
+                "TLS (port 587) and SSL (port 465) cannot both be enabled at the same time. Please select only one."
+            )
+        return cleaned
 
 
 from content_hub.models import ContentItem

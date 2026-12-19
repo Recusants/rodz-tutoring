@@ -7,6 +7,13 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from .models import CustomUser
 from .forms import RegistrationForm, LoginForm, TutorApplicationForm
+from .emails import (
+    send_welcome_email,
+    send_tutor_application_submitted_emails,
+    send_tutor_application_decision_email,
+    send_admin_password_reset_email,
+    send_manual_coin_credit_email,
+)
 from wallet.models import StudentWallet, ContentUnlock, CoinTransaction
 from content_hub.models import ContentItem
 from quizzes.models import QuizAttempt
@@ -23,6 +30,7 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
+            send_welcome_email(user, request=request)
             if user.tutor_status == 'PENDING':
                 messages.info(
                     request,
@@ -210,7 +218,8 @@ def profile_view(request):
 
 class RodzPasswordResetView(PasswordResetView):
     template_name = 'accounts/password_reset.html'
-    email_template_name = 'accounts/emails/password_reset_email.html'
+    email_template_name = 'accounts/emails/password_reset_email.txt'
+    html_email_template_name = 'accounts/emails/password_reset_email.html'
     subject_template_name = 'accounts/emails/password_reset_subject.txt'
     success_url = reverse_lazy('accounts:password_reset_done')
     form_class = StyledPasswordResetForm
@@ -239,29 +248,56 @@ from django.contrib.auth.decorators import user_passes_test
 
 @user_passes_test(is_admin_or_staff)
 def admin_system_settings_view(request):
+    from django.conf import settings as django_settings
+    from .emails import send_branded_email
+
     env_data = read_env_file()
 
     initial_data = {
-        'system_email': env_data.get('SYSTEM_EMAIL', 'info@rodztutoring.co.za'),
-        'notification_email': env_data.get('NOTIFICATION_EMAIL', 'admin@rodztutoring.co.za'),
-        'email_host': env_data.get('EMAIL_HOST', 'smtp.gmail.com'),
-        'email_port': int(env_data.get('EMAIL_PORT', 587)),
+        'system_email': env_data.get('SYSTEM_EMAIL', getattr(django_settings, 'SYSTEM_EMAIL', 'info@rodztutoring.co.za')),
+        'notification_email': env_data.get('NOTIFICATION_EMAIL', getattr(django_settings, 'NOTIFICATION_EMAIL', 'admin@rodztutoring.co.za')),
+        'contact_form_recipient_email': env_data.get('CONTACT_FORM_RECIPIENT_EMAIL', getattr(django_settings, 'CONTACT_FORM_RECIPIENT_EMAIL', 'rodstutoring@gmail.com')),
+        'email_host': env_data.get('EMAIL_HOST', getattr(django_settings, 'EMAIL_HOST', 'smtp-relay.brevo.com')),
+        'email_port': int(env_data.get('EMAIL_PORT', getattr(django_settings, 'EMAIL_PORT', 587))),
         'email_host_user': env_data.get('EMAIL_HOST_USER', ''),
-        'email_use_tls': env_data.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1'),
+        'email_use_tls': env_data.get('EMAIL_USE_TLS', 'True').lower() in ('true', '1', 'yes'),
+        'email_use_ssl': env_data.get('EMAIL_USE_SSL', 'False').lower() in ('true', '1', 'yes'),
         'whatsapp_phone': env_data.get('WHATSAPP_PHONE', '27745685212'),
         'whatsapp_display_phone': env_data.get('WHATSAPP_DISPLAY_PHONE', '+27 74 568 5212'),
     }
 
+    smtp_is_active = (
+        getattr(django_settings, 'EMAIL_BACKEND', '') == 'django.core.mail.backends.smtp.EmailBackend'
+        and bool(getattr(django_settings, 'EMAIL_HOST_USER', '').strip())
+        and bool(getattr(django_settings, 'EMAIL_HOST_PASSWORD', '').strip())
+    )
+
     if request.method == 'POST':
         if 'test_email' in request.POST:
             test_recipient = request.POST.get('test_recipient', '').strip() or request.user.email
+            if not smtp_is_active and getattr(django_settings, 'EMAIL_BACKEND', '') == 'django.core.mail.backends.console.EmailBackend':
+                messages.warning(
+                    request,
+                    "SMTP credentials are not configured yet — email is currently in Console Mode. "
+                    "Save your SMTP Username and Password / API Key first, then run the test."
+                )
+                return redirect('accounts:system_settings')
             try:
-                send_mail(
-                    subject='[Rodz Tutoring] SMTP Test Diagnostic',
-                    message='This is a verification test email from your Rodz Tutoring system settings configuration. SMTP delivery is working perfectly!',
-                    from_email=None,
+                send_branded_email(
+                    subject='SMTP Test Diagnostic',
                     recipient_list=[test_recipient],
-                    fail_silently=False
+                    heading='SMTP Email Delivery Is Active!',
+                    subtitle='Diagnostic Verification',
+                    body_lines=[
+                        'This is a live verification email from your Rodz Tutoring system settings.',
+                        'Your transactional SMTP configuration is working properly for password resets and system notifications.',
+                    ],
+                    details=[
+                        ('SMTP Host', getattr(django_settings, 'EMAIL_HOST', '')),
+                        ('SMTP Port', str(getattr(django_settings, 'EMAIL_PORT', ''))),
+                        ('From Address', getattr(django_settings, 'DEFAULT_FROM_EMAIL', '')),
+                    ],
+                    fail_silently=False,
                 )
                 messages.success(request, f"✓ Diagnostic test email successfully sent to {test_recipient}!")
             except Exception as e:
@@ -274,17 +310,19 @@ def admin_system_settings_view(request):
             updates = {
                 'SYSTEM_EMAIL': cleaned['system_email'],
                 'NOTIFICATION_EMAIL': cleaned['notification_email'],
-                'EMAIL_HOST': cleaned['email_host'],
+                'CONTACT_FORM_RECIPIENT_EMAIL': cleaned.get('contact_form_recipient_email') or cleaned['notification_email'],
+                'EMAIL_HOST': cleaned['email_host'].strip(),
                 'EMAIL_PORT': str(cleaned['email_port']),
-                'EMAIL_HOST_USER': cleaned['email_host_user'],
+                'EMAIL_HOST_USER': cleaned['email_host_user'].strip(),
                 'EMAIL_USE_TLS': 'True' if cleaned['email_use_tls'] else 'False',
-                'WHATSAPP_PHONE': cleaned['whatsapp_phone'],
-                'WHATSAPP_DISPLAY_PHONE': cleaned['whatsapp_display_phone'],
+                'EMAIL_USE_SSL': 'True' if cleaned['email_use_ssl'] else 'False',
+                'WHATSAPP_PHONE': cleaned['whatsapp_phone'].strip(),
+                'WHATSAPP_DISPLAY_PHONE': cleaned['whatsapp_display_phone'].strip(),
             }
             # Only update password if a new one was provided
             new_password = cleaned.get('email_host_password')
             if new_password:
-                updates['EMAIL_HOST_PASSWORD'] = new_password
+                updates['EMAIL_HOST_PASSWORD'] = new_password.strip()
 
             update_env_file(updates)
             messages.success(request, 'System settings and .env configuration updated successfully!')
@@ -297,6 +335,8 @@ def admin_system_settings_view(request):
     return render(request, 'accounts/admin_system_settings.html', {
         'form': form,
         'has_configured_password': has_configured_password,
+        'smtp_is_active': smtp_is_active,
+        'active_email_backend': getattr(django_settings, 'EMAIL_BACKEND', ''),
         'current_system_email': env_data.get('SYSTEM_EMAIL', 'info@rodztutoring.co.za'),
         'current_whatsapp': env_data.get('WHATSAPP_DISPLAY_PHONE', '+27 74 568 5212'),
     })
@@ -392,6 +432,7 @@ def admin_user_detail_view(request, user_id):
                 new_pw = password_form.cleaned_data['new_password']
                 target_user.set_password(new_pw)
                 target_user.save()
+                send_admin_password_reset_email(target_user, request=request)
                 messages.success(request, f"✓ Password for {target_user.email} successfully updated to new password!")
                 return redirect('accounts:admin_user_detail', user_id=target_user.id)
             else:
@@ -405,9 +446,11 @@ def admin_user_detail_view(request, user_id):
                 desc = wallet_form.cleaned_data['description']
                 if act == 'CREDIT':
                     target_wallet.credit_coins(amt, description=desc or "Admin Manual Credit", admin_user=request.user, transaction_type='ADMIN_CREDIT')
+                    send_manual_coin_credit_email(target_user, amt, target_wallet.coins, note=desc or "Admin Manual Credit", request=request)
                     messages.success(request, f"✓ Credited {amt} coins to {target_user.email}.")
                 elif act == 'DEBIT':
                     target_wallet.debit_coins(amt, description=desc or "Admin Manual Deduction", admin_user=request.user, transaction_type='ADMIN_CREDIT')
+                    send_manual_coin_credit_email(target_user, -amt, target_wallet.coins, note=desc or "Admin Manual Deduction", request=request)
                     messages.success(request, f"✓ Deducted {amt} coins from {target_user.email}.")
                 return redirect('accounts:admin_user_detail', user_id=target_user.id)
 
@@ -452,6 +495,7 @@ def admin_user_detail_view(request, user_id):
             target_user.tutor_approved_at = timezone.now()
             target_user.tutor_reviewed_by = request.user
             target_user.save()
+            send_tutor_application_decision_email(target_user, approved=True, request=request)
             messages.success(request, f"✓ Tutor status for {target_user.email} has been APPROVED.")
             return redirect('accounts:admin_user_detail', user_id=target_user.id)
 
@@ -462,6 +506,7 @@ def admin_user_detail_view(request, user_id):
             target_user.tutor_rejection_reason = reason or "Declined after administrator review."
             target_user.tutor_reviewed_by = request.user
             target_user.save()
+            send_tutor_application_decision_email(target_user, approved=False, reason=target_user.tutor_rejection_reason, request=request)
             messages.warning(request, f"Tutor application for {target_user.email} has been REJECTED.")
             return redirect('accounts:admin_user_detail', user_id=target_user.id)
 
@@ -536,6 +581,7 @@ def tutor_apply_view(request):
             app_user.tutor_applied_at = timezone.now()
             app_user.is_tutor = False
             app_user.save()
+            send_tutor_application_submitted_emails(app_user, request=request)
             messages.success(
                 request,
                 "✓ Your tutor application has been submitted for manual admin review! "
@@ -569,6 +615,7 @@ def admin_tutor_approvals_view(request):
             applicant.tutor_approved_at = timezone.now()
             applicant.tutor_reviewed_by = request.user
             applicant.save()
+            send_tutor_application_decision_email(applicant, approved=True, request=request)
             messages.success(request, f"✓ Tutor application for {applicant.full_name or applicant.email} has been APPROVED.")
             return redirect('accounts:admin_tutor_approvals')
 
@@ -579,6 +626,7 @@ def admin_tutor_approvals_view(request):
             applicant.tutor_rejection_reason = reason or "Declined after manual review."
             applicant.tutor_reviewed_by = request.user
             applicant.save()
+            send_tutor_application_decision_email(applicant, approved=False, reason=applicant.tutor_rejection_reason, request=request)
             messages.warning(request, f"Tutor application for {applicant.full_name or applicant.email} has been REJECTED.")
             return redirect('accounts:admin_tutor_approvals')
 

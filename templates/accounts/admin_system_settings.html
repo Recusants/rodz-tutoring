@@ -4,21 +4,26 @@
 {% block title %}System Settings Management | Rodz Tutoring Admin{% endblock %}
 
 {% block content %}
-<section class="section" style="max-width: 950px; margin: 30px auto; padding-top: 20px;">
+<section class="section" style="max-width: 980px; margin: 30px auto; padding-top: 20px;">
   <div class="section-heading">
     <span class="badge" style="background:#fee2e2; color:#991b1b; font-size: 11px;">ADMIN OPERATIONS</span>
+    {% if smtp_is_active %}
+      <span class="badge" style="background:#dcfce7; color:#166534; font-size: 11px; margin-left: 6px;">● LIVE SMTP ACTIVE</span>
+    {% else %}
+      <span class="badge" style="background:#fef3c7; color:#92400e; font-size: 11px; margin-left: 6px;">● CONSOLE MODE (NOT SENDING REAL EMAILS)</span>
+    {% endif %}
     <h2 style="margin-top: 8px;">SYSTEM CONFIGURATION MANAGEMENT</h2>
-    <p>Manage system recovery emails, SMTP app passwords, and WhatsApp contact numbers stored in <code>.env</code>.</p>
+    <p>Manage transactional email delivery (Brevo, Resend, SendGrid, AWS SES, Gmail), system alerts, and WhatsApp numbers stored in <code>.env</code>.</p>
     <div class="bar"></div>
   </div>
 
   <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 30px;">
-    
+
     <!-- Main Configuration Form -->
     <div class="dash-section">
       <h3 style="margin-bottom: 6px;">System Emails &amp; Credentials (.env)</h3>
       <p style="color: var(--muted); font-size: 12px; margin-bottom: 20px;">
-        Updates submitted here are saved directly to your server's <code>.env</code> file.
+        Updates submitted here are saved directly to your server's <code>.env</code> file and applied immediately.
       </p>
 
       <form method="POST">
@@ -34,7 +39,7 @@
 
         <div style="background: var(--soft); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 16px;">
           <h4 style="font-size: 14px; color: var(--blue); margin-bottom: 10px;">1. System Emails</h4>
-          
+
           <div class="form-group">
             <label class="form-label">{{ form.system_email.label }}</label>
             {{ form.system_email }}
@@ -46,10 +51,28 @@
             {{ form.notification_email }}
             <small style="color: var(--muted); font-size: 11px;">{{ form.notification_email.help_text }}</small>
           </div>
+
+          <div class="form-group">
+            <label class="form-label">{{ form.contact_form_recipient_email.label }}</label>
+            {{ form.contact_form_recipient_email }}
+            <small style="color: var(--muted); font-size: 11px;">{{ form.contact_form_recipient_email.help_text }}</small>
+          </div>
         </div>
 
         <div style="background: var(--soft); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 16px;">
-          <h4 style="font-size: 14px; color: var(--blue); margin-bottom: 10px;">2. SMTP Server &amp; App Passwords</h4>
+          <h4 style="font-size: 14px; color: var(--blue); margin-bottom: 8px;">2. Transactional SMTP Server &amp; API Key</h4>
+
+          <div style="margin-bottom: 12px;">
+            <small style="color: var(--muted); font-size: 11px; display: block; margin-bottom: 6px;">Quick Provider Presets (auto-fills host, port &amp; encryption):</small>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <button type="button" class="btn outline small" style="padding: 4px 10px; font-size: 11px;" onclick="applySmtpPreset('brevo')">Brevo</button>
+              <button type="button" class="btn outline small" style="padding: 4px 10px; font-size: 11px;" onclick="applySmtpPreset('resend')">Resend</button>
+              <button type="button" class="btn outline small" style="padding: 4px 10px; font-size: 11px;" onclick="applySmtpPreset('sendgrid')">SendGrid</button>
+              <button type="button" class="btn outline small" style="padding: 4px 10px; font-size: 11px;" onclick="applySmtpPreset('ses')">AWS SES</button>
+              <button type="button" class="btn outline small" style="padding: 4px 10px; font-size: 11px;" onclick="applySmtpPreset('gmail')">Gmail</button>
+            </div>
+            <small id="smtp-preset-hint" style="color: var(--blue); font-size: 11px; display: block; margin-top: 6px;"></small>
+          </div>
 
           <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 12px;">
             <div class="form-group">
@@ -73,17 +96,24 @@
             {{ form.email_host_password }}
             <small style="color: var(--muted); font-size: 11px;">
               {% if has_configured_password %}
-                🔒 <i>An App Password is currently configured.</i> Leave blank to keep existing password.
+                🔒 <i>An SMTP Password / API Key is currently configured.</i> Leave blank to keep existing key.
               {% else %}
-                ⚠️ No SMTP password is currently set. Emails will log to local console.
+                ⚠️ No SMTP password / API key is currently set. Emails will log to local console only.
               {% endif %}
             </small>
           </div>
 
-          <div class="form-group">
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
-              {{ form.email_use_tls }} <span>{{ form.email_use_tls.label }}</span>
-            </label>
+          <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                {{ form.email_use_tls }} <span>{{ form.email_use_tls.label }}</span>
+              </label>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+                {{ form.email_use_ssl }} <span>{{ form.email_use_ssl.label }}</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -99,7 +129,7 @@
           <div class="form-group">
             <label class="form-label">{{ form.whatsapp_display_phone.label }}</label>
             {{ form.whatsapp_display_phone }}
-            <small style="color: var(--muted); font-size: 11px;">{{ form.whatsapp_display_display }}</small>
+            <small style="color: var(--muted); font-size: 11px;">{{ form.whatsapp_display_phone.help_text }}</small>
           </div>
         </div>
 
@@ -115,7 +145,7 @@
       <div class="dash-section" style="margin-bottom: 24px;">
         <h4 style="font-size: 16px; margin-bottom: 8px;">SMTP Diagnostic Tool</h4>
         <p style="color: var(--muted); font-size: 12px; margin-bottom: 14px;">
-          Send a 1-click test email to verify that your configured SMTP credentials and app passwords deliver properly.
+          Send a 1-click branded test email to verify that your transactional SMTP credentials deliver to your inbox.
         </p>
 
         <form method="POST">
@@ -131,21 +161,82 @@
         </form>
       </div>
 
-      <!-- Quick Guidance Card -->
+      <!-- Transactional Provider Guide Card -->
       <div class="dash-section">
-        <h4 style="font-size: 16px; margin-bottom: 10px;">Google / Gmail Setup</h4>
-        <p style="color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 12px;">
-          If using Gmail for system emails:
+        <h4 style="font-size: 16px; margin-bottom: 10px;">Transactional Email Setup</h4>
+        <p style="color: var(--muted); font-size: 12px; line-height: 1.6; margin-bottom: 10px;">
+          Recommended SMTP settings for popular providers:
         </p>
-        <ol style="font-size: 12px; color: var(--muted); padding-left: 18px; line-height: 1.7; margin: 0;">
-          <li>Enable 2-Step Verification on your Google account.</li>
-          <li>Go to <b>Security &gt; App Passwords</b>.</li>
-          <li>Generate a 16-character App Password.</li>
-          <li>Enter your Gmail as <code>SMTP Username</code> and the 16-character code as <code>App Password</code>.</li>
-        </ol>
+        <ul style="font-size: 12px; color: var(--muted); padding-left: 16px; line-height: 1.7; margin: 0;">
+          <li><b>Brevo:</b> <code>smtp-relay.brevo.com</code>, port <code>587</code> (TLS). Username = your Brevo SMTP login, Password = SMTP Key.</li>
+          <li><b>Resend:</b> <code>smtp.resend.com</code>, port <code>587</code> (TLS). Username = <code>resend</code>, Password = <code>re_...</code> API Key.</li>
+          <li><b>SendGrid:</b> <code>smtp.sendgrid.net</code>, port <code>587</code> (TLS). Username = <code>apikey</code>, Password = <code>SG....</code> API Key.</li>
+          <li><b>AWS SES:</b> <code>email-smtp.&lt;region&gt;.amazonaws.com</code>, port <code>587</code> (TLS). Use IAM SMTP credentials.</li>
+        </ul>
+        <p style="color: var(--muted); font-size: 11px; margin-top: 10px; line-height: 1.5;">
+          Make sure your <b>System Sender Email</b> (e.g. <code>info@rodztutoring.co.za</code>) or domain is verified in your provider dashboard.
+        </p>
       </div>
     </div>
 
   </div>
 </section>
+
+<script>
+function applySmtpPreset(provider) {
+  const presets = {
+    brevo: {
+      host: 'smtp-relay.brevo.com',
+      port: 587,
+      tls: true,
+      ssl: false,
+      user: '',
+      hint: 'Brevo: Use your Brevo SMTP Login (e.g. xxxxx@smtp-brevo.com) as Username and your Brevo SMTP Key as Password.'
+    },
+    resend: {
+      host: 'smtp.resend.com',
+      port: 587,
+      tls: true,
+      ssl: false,
+      user: 'resend',
+      hint: 'Resend: Keep Username as "resend" and paste your Resend API key (re_...) as Password.'
+    },
+    sendgrid: {
+      host: 'smtp.sendgrid.net',
+      port: 587,
+      tls: true,
+      ssl: false,
+      user: 'apikey',
+      hint: 'SendGrid: Keep Username as "apikey" and paste your SendGrid API key (SG....) as Password.'
+    },
+    ses: {
+      host: 'email-smtp.eu-west-1.amazonaws.com',
+      port: 587,
+      tls: true,
+      ssl: false,
+      user: '',
+      hint: 'AWS SES: Update the region in Host if needed (e.g. af-south-1 or us-east-1), then enter your SES SMTP Username and Password.'
+    },
+    gmail: {
+      host: 'smtp.gmail.com',
+      port: 587,
+      tls: true,
+      ssl: false,
+      user: '',
+      hint: 'Gmail: Enter your Gmail address as Username and a 16-character Google App Password as Password.'
+    }
+  };
+
+  const p = presets[provider];
+  if (!p) return;
+  document.getElementById('id_email_host').value = p.host;
+  document.getElementById('id_email_port').value = p.port;
+  document.getElementById('id_email_use_tls').checked = p.tls;
+  document.getElementById('id_email_use_ssl').checked = p.ssl;
+  if (p.user) {
+    document.getElementById('id_email_host_user').value = p.user;
+  }
+  document.getElementById('smtp-preset-hint').textContent = p.hint;
+}
+</script>
 {% endblock %}

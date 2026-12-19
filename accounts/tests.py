@@ -419,3 +419,143 @@ class TutorApprovalWorkflowTestCase(TestCase):
         self.assertEqual(applicant.tutor_status, 'REJECTED')
 
 
+class EmailNotificationTestCase(TestCase):
+    def test_password_reset_sends_plain_text_and_html(self):
+        from django.core import mail
+
+        CustomUser.objects.create_user(
+            email='htmlreset@example.com',
+            password='Password123!',
+            full_name='HTML Reset User',
+        )
+        mail.outbox.clear()
+
+        response = self.client.post('/accounts/password-reset/', {
+            'email': 'htmlreset@example.com',
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
+        sent = mail.outbox[0]
+        self.assertNotIn('<!DOCTYPE html>', sent.body)
+        self.assertIn('/accounts/password-reset-confirm/', sent.body)
+        self.assertEqual(len(sent.alternatives), 1)
+        html_content, mime = sent.alternatives[0]
+        self.assertEqual(mime, 'text/html')
+        self.assertIn('RESET MY PASSWORD', html_content)
+
+    def test_registration_sends_welcome_email(self):
+        from django.core import mail
+
+        mail.outbox.clear()
+        response = self.client.post('/accounts/register/', {
+            'full_name': 'New Learner',
+            'email': 'newlearner@example.com',
+            'phone_number': '+27 74 111 2222',
+            'grade': 'Grade 12',
+            'curriculum': 'Caps',
+            'is_student': 'on',
+            'password': 'StrongPass123!',
+            'password_confirm': 'StrongPass123!',
+        }, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(
+            any('Welcome to Rodz Tutoring' in m.subject and 'newlearner@example.com' in m.to for m in mail.outbox)
+        )
+
+    def test_tutor_approval_and_rejection_send_emails(self):
+        from django.core import mail
+
+        admin = CustomUser.objects.create_user(
+            email='email_admin@example.com',
+            password='AdminPassword123!',
+            is_admin_role=True,
+            is_staff=True,
+        )
+        applicant = CustomUser.objects.create_user(
+            email='tutor_applicant_email@example.com',
+            password='Password123!',
+            full_name='Pending Tutor',
+            tutor_status='PENDING',
+            is_tutor=False,
+        )
+        self.client.login(email=admin.email, password='AdminPassword123!')
+
+        mail.outbox.clear()
+        self.client.post('/accounts/admin/tutor-approvals/', {
+            'action': 'approve',
+            'user_id': applicant.id,
+        }, follow=True)
+        self.assertTrue(
+            any('Approved' in m.subject and applicant.email in m.to for m in mail.outbox)
+        )
+
+        mail.outbox.clear()
+        self.client.post('/accounts/admin/tutor-approvals/', {
+            'action': 'reject',
+            'user_id': applicant.id,
+            'rejection_reason': 'Missing qualification document.',
+        }, follow=True)
+        self.assertTrue(
+            any(applicant.email in m.to and 'Missing qualification document.' in m.body for m in mail.outbox)
+        )
+
+    def test_env_manager_activates_smtp_backend_at_runtime(self):
+        import tempfile
+        from pathlib import Path
+        from django.conf import settings
+        from django.test import override_settings
+        from accounts import env_manager
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_env = Path(tmpdir) / '.env'
+            tmp_env.write_text('DEBUG=True\n', encoding='utf-8')
+            orig_path = env_manager.ENV_PATH
+            env_manager.ENV_PATH = tmp_env
+            try:
+                with override_settings(
+                    EMAIL_BACKEND='django.core.mail.backends.console.EmailBackend',
+                    EMAIL_HOST_USER='',
+                    EMAIL_HOST_PASSWORD='',
+                ):
+                    env_manager.update_env_file({
+                        'EMAIL_HOST': 'smtp.resend.com',
+                        'EMAIL_PORT': '587',
+                        'EMAIL_USE_TLS': 'True',
+                        'EMAIL_USE_SSL': 'False',
+                        'EMAIL_HOST_USER': 'resend',
+                        'EMAIL_HOST_PASSWORD': 're_test_key_123',
+                        'SYSTEM_EMAIL': 'info@rodztutoring.co.za',
+                    })
+                    self.assertEqual(
+                        settings.EMAIL_BACKEND,
+                        'django.core.mail.backends.smtp.EmailBackend',
+                    )
+                    self.assertEqual(settings.EMAIL_HOST, 'smtp.resend.com')
+                    self.assertEqual(settings.DEFAULT_FROM_EMAIL, 'info@rodztutoring.co.za')
+            finally:
+                env_manager.ENV_PATH = orig_path
+
+    def test_coin_transfer_sends_emails_to_both_parties(self):
+        from django.core import mail
+        from wallet.models import StudentWallet
+
+        sender = CustomUser.objects.create_user(email='sender@example.com', password='Password123!', full_name='Sender')
+        recipient = CustomUser.objects.create_user(email='receiver@example.com', password='Password123!', full_name='Receiver')
+        sender_wallet, _ = StudentWallet.objects.get_or_create(user=sender)
+        sender_wallet.coins = 100
+        sender_wallet.save()
+
+        self.client.login(email=sender.email, password='Password123!')
+        mail.outbox.clear()
+        res = self.client.post('/wallet/transfer/', {
+            'recipient': recipient.email,
+            'amount': '20',
+            'note': 'Study pack share',
+        }, follow=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertTrue(any(sender.email in m.to for m in mail.outbox))
+        self.assertTrue(any(recipient.email in m.to for m in mail.outbox))
+
+
+

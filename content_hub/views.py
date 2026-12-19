@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.core.mail import EmailMessage
+from accounts.emails import send_course_submitted_emails, send_course_decision_email
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -433,6 +434,7 @@ def tutor_course_create_view(request):
 
             # Debit publishing fee
             wallet.debit_coins(50, description=f"Course Publishing Submission: {course.title}", transaction_type='COURSE_FEE')
+            send_course_submitted_emails(course, request=request)
 
             messages.success(
                 request,
@@ -479,6 +481,7 @@ def admin_course_approvals_view(request):
             if notes:
                 course.admin_notes = notes
             course.save()
+            send_course_decision_email(course, approved=True, notes=notes, request=request)
             messages.success(request, f"✅ Course '{course.title}' approved and published live in the Resource Hub!")
             return redirect(f"{request.path}?status={status_filter}")
 
@@ -496,6 +499,13 @@ def admin_course_approvals_view(request):
                 description=f"Course Submission Refund: {course.title}",
                 admin_user=user,
                 transaction_type='REFUND'
+            )
+            send_course_decision_email(
+                course,
+                approved=False,
+                notes=course.admin_notes,
+                refunded_coins=course.creation_fee_coins,
+                request=request,
             )
 
             messages.warning(

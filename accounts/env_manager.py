@@ -7,7 +7,8 @@ ENV_PATH = Path(settings.BASE_DIR) / '.env'
 DEFAULT_ENV_KEYS = {
     'SYSTEM_EMAIL': 'info@rodztutoring.co.za',
     'NOTIFICATION_EMAIL': 'admin@rodztutoring.co.za',
-    'EMAIL_HOST': 'smtp.gmail.com',
+    'CONTACT_FORM_RECIPIENT_EMAIL': 'rodstutoring@gmail.com',
+    'EMAIL_HOST': 'smtp-relay.brevo.com',
     'EMAIL_PORT': '587',
     'EMAIL_USE_TLS': 'True',
     'EMAIL_USE_SSL': 'False',
@@ -76,9 +77,27 @@ def update_env_file(updates: dict):
             except ValueError:
                 pass
         elif key in ('EMAIL_USE_TLS', 'EMAIL_USE_SSL', 'DEBUG'):
-            setattr(settings, key, val.lower() in ('true', '1', 'yes'))
+            setattr(settings, key, str(val).lower() in ('true', '1', 'yes'))
         elif key == 'SYSTEM_EMAIL':
             setattr(settings, 'DEFAULT_FROM_EMAIL', val)
             setattr(settings, 'SYSTEM_EMAIL', val)
         else:
             setattr(settings, key, val)
+
+    # Keep EMAIL_BACKEND in sync with configured SMTP credentials immediately at runtime
+    # (unless an explicit non-default test backend such as locmem is active)
+    current_backend = getattr(settings, 'EMAIL_BACKEND', '')
+    if current_backend in (
+        'django.core.mail.backends.console.EmailBackend',
+        'django.core.mail.backends.smtp.EmailBackend',
+        '',
+    ):
+        has_smtp = bool(
+            getattr(settings, 'EMAIL_HOST_USER', '').strip()
+            and getattr(settings, 'EMAIL_HOST_PASSWORD', '').strip()
+        )
+        settings.EMAIL_BACKEND = (
+            'django.core.mail.backends.smtp.EmailBackend'
+            if has_smtp
+            else 'django.core.mail.backends.console.EmailBackend'
+        )
