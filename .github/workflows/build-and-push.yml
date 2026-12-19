@@ -112,6 +112,9 @@ jobs:
     needs: [build]
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    concurrency:
+      group: deploy-aws-production
+      cancel-in-progress: false
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -160,6 +163,10 @@ jobs:
             set -e
             mkdir -p $APP_DIR
             cd $APP_DIR
+
+            # Acquire an exclusive host lock so parallel CI runs never race on /rodz_production_app
+            exec 9>/tmp/rodz-deploy.lock
+            flock -w 300 9
 
             # Fix if docker-compose.yml was previously created as a directory by scp
             if [ -d "docker-compose.yml" ]; then
@@ -222,11 +229,10 @@ jobs:
             DOCKER_REGISTRY="$DOCKER_USER" docker compose pull web
 
             echo "[3/4] Recreating and updating application container..."
-            # Prevent Docker daemon name conflict errors from interrupted recreations/renames
-            docker rm -f 0c3596853c3f51ed4457e2e7bd5be0d28544aaa23aba5b39028993a1504fa2cb 2>/dev/null || true
-            docker ps -a --filter "name=rodz_production_app" -q | xargs -r docker rm -f 2>/dev/null || true
+            # Remove any existing container with the fixed name cleanly before recreating
+            docker ps -a --filter "name=^/rodz_production_app$" -q | xargs -r docker rm -f 2>/dev/null || true
             DOCKER_REGISTRY="$DOCKER_USER" docker compose down --remove-orphans 2>/dev/null || true
-            DOCKER_REGISTRY="$DOCKER_USER" docker compose up -d --remove-orphans web
+            DOCKER_REGISTRY="$DOCKER_USER" docker compose up -d --force-recreate --remove-orphans web
 
             echo "[4/4] Pruning obsolete dangling images..."
             docker image prune -f

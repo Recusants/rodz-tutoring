@@ -537,6 +537,44 @@
           });
         });
       }
+
+      // Universal eye-icon toggle for every password input across the site
+      function initPasswordToggles(root) {
+        const container = root || document;
+        container.querySelectorAll('input[type="password"]').forEach(function (input) {
+          if (input.dataset.pwToggleReady === '1') return;
+          input.dataset.pwToggleReady = '1';
+
+          const wrapper = document.createElement('div');
+          wrapper.className = 'password-input-wrap';
+          input.parentNode.insertBefore(wrapper, input);
+          wrapper.appendChild(input);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'password-toggle-btn';
+          btn.setAttribute('aria-label', 'Show password');
+          btn.setAttribute('aria-pressed', 'false');
+          btn.title = 'Show password';
+          btn.innerHTML = '<i class="fa-regular fa-eye" aria-hidden="true"></i>';
+
+          btn.addEventListener('click', function () {
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+            btn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+            btn.title = isHidden ? 'Hide password' : 'Show password';
+            btn.innerHTML = isHidden
+              ? '<i class="fa-regular fa-eye-slash" aria-hidden="true"></i>'
+              : '<i class="fa-regular fa-eye" aria-hidden="true"></i>';
+            input.focus();
+          });
+
+          wrapper.appendChild(btn);
+        });
+      }
+      window.initPasswordToggles = initPasswordToggles;
+      initPasswordToggles(document);
     });
   </script>
   {% block extra_js %}{% endblock %}

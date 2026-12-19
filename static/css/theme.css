@@ -818,6 +818,48 @@ h1, h2, h3, h4 {
   background-color: #ffffff;
   box-shadow: 0 0 0 3px rgba(24, 47, 104, 0.12);
 }
+
+/* Universal Password Visibility Toggle */
+.password-input-wrap {
+  position: relative;
+  width: 100%;
+  display: block;
+}
+.password-input-wrap input[type="password"],
+.password-input-wrap input[type="text"] {
+  padding-right: 44px;
+}
+.password-input-wrap input::-ms-reveal,
+.password-input-wrap input::-ms-clear {
+  display: none;
+}
+.password-toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 0;
+  font-size: 15px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.password-toggle-btn:hover {
+  color: var(--blue);
+  background-color: rgba(24, 47, 104, 0.08);
+}
+.password-toggle-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
 select.form-input,
 select.input-control,
 .form-select {
