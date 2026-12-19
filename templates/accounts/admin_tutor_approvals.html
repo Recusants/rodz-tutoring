@@ -22,20 +22,22 @@
 
 {% block content %}
 <div class="admin-compact-wrap">
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-    <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
-      <i class="fa-solid fa-user-check" style="color: #4f46e5;"></i> Tutor Application Approvals
-    </h2>
-    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-      <button type="button" class="tab-pill active" id="btnTabPending" onclick="switchTutorTab('pending')">
-        Pending <span style="background: rgba(255,255,255,0.22); padding: 1px 6px; border-radius: 10px;">{{ pending_applicants.count }}</span>
-      </button>
-      <button type="button" class="tab-pill" id="btnTabApproved" onclick="switchTutorTab('approved')">
-        Approved ({{ approved_tutors.count }})
-      </button>
-      <button type="button" class="tab-pill" id="btnTabRejected" onclick="switchTutorTab('rejected')">
-        Declined ({{ rejected_applicants.count }})
-      </button>
+  <!-- Sticky Mini-Nav Bar -->
+  <div class="admin-sticky-bar">
+    <div class="admin-sticky-inner">
+      <h2 class="admin-sticky-title">
+        <i class="fa-solid fa-user-check" style="color: #4f46e5;"></i> Tutor Approvals
+        <span id="tutorActiveTabBadge" style="font-size: 11px; font-weight: 700; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 999px;">Pending ({{ pending_applicants.count }})</span>
+      </h2>
+      <div class="admin-sticky-controls">
+        <div class="admin-mini-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="tutorQuickSearch" placeholder="Search tutor name, email..." oninput="filterTutorRows()">
+        </div>
+        <button type="button" class="admin-mini-btn" onclick="openTutorFilterModal()">
+          <i class="fa-solid fa-sliders"></i> Filter Status
+        </button>
+      </div>
     </div>
   </div>
 
@@ -177,10 +179,48 @@
 </div>
 
 <script>
+  let currentTutorTab = 'pending';
   function switchTutorTab(tab) {
+    currentTutorTab = tab;
+    const labels = {
+      pending: 'Pending ({{ pending_applicants.count }})',
+      approved: 'Approved ({{ approved_tutors.count }})',
+      rejected: 'Declined ({{ rejected_applicants.count }})'
+    };
     ['pending', 'approved', 'rejected'].forEach(t => {
       document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = (t === tab) ? 'block' : 'none';
-      document.getElementById('btnTab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+    });
+    const badge = document.getElementById('tutorActiveTabBadge');
+    if (badge) badge.textContent = labels[tab] || tab;
+    filterTutorRows();
+  }
+
+  function filterTutorRows() {
+    const q = (document.getElementById('tutorQuickSearch')?.value || '').trim().toLowerCase();
+    const panel = document.getElementById('panel' + currentTutorTab.charAt(0).toUpperCase() + currentTutorTab.slice(1));
+    if (!panel) return;
+    panel.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.querySelector('td[colspan]')) return;
+      tr.style.display = (!q || tr.textContent.toLowerCase().includes(q)) ? '' : 'none';
+    });
+  }
+
+  function openTutorFilterModal() {
+    Swal.fire({
+      title: 'Filter Tutor Applications',
+      width: 400,
+      input: 'select',
+      inputOptions: {
+        pending: 'Pending Review ({{ pending_applicants.count }})',
+        approved: 'Approved Tutors ({{ approved_tutors.count }})',
+        rejected: 'Declined Applications ({{ rejected_applicants.count }})'
+      },
+      inputValue: currentTutorTab,
+      showCancelButton: true,
+      confirmButtonText: 'Apply Filter',
+      confirmButtonColor: '#4f46e5'
+    }).then(res => {
+      if (res.isConfirmed && res.value) switchTutorTab(res.value);
     });
   }
 

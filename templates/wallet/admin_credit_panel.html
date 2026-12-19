@@ -1,129 +1,191 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Admin Coin Credit Panel | Rodz Tutoring{% endblock %}
+{% block title %}Manual Coin Credits | Rodz Tutoring Admin{% endblock %}
+
+{% block extra_head %}
+<style>
+  .admin-compact-wrap { max-width: 1260px; margin: 0 auto; padding: 6px 0 24px; }
+  .admin-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 14px; }
+  .admin-card-hdr { padding: 9px 14px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .admin-tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+  .admin-tbl thead tr { background: #f8fafc; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 10.5px; text-transform: uppercase; }
+  .admin-tbl th { padding: 8px 12px; font-weight: 700; }
+  .admin-tbl td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .admin-tbl tbody tr:last-child td { border-bottom: none; }
+  .admin-tbl tbody tr:hover { background: #f8fafc; }
+  .tbl-act-btn { border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 5px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 11px; font-weight: 700; text-decoration: none; }
+  .tbl-act-btn.credit { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .tbl-act-btn.credit:hover { background: #15803d; }
+  .swal-field { text-align: left; margin-bottom: 10px; }
+  .swal-field label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+  .swal-field input { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12.5px; box-sizing: border-box; }
+</style>
+{% endblock %}
 
 {% block content %}
-<section class="section" style="padding-top: 30px;">
-  <div class="section-heading">
-    <span class="badge" style="background:#fee2e2; color:#991b1b; font-size: 11px;">ADMIN OPERATIONS</span>
-    <h2 style="margin-top: 8px;">MANUAL COIN CREDITING PANEL</h2>
-    <p>Credit student accounts directly after verifying WhatsApp proof of payment or EFT.</p>
-    <div class="bar"></div>
-  </div>
+<div class="admin-compact-wrap">
 
-  <div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 30px; margin-top: 25px;">
-    
-    <!-- Top-Up Form -->
-    <div class="dash-section">
-      <h3 style="margin-bottom: 18px;">Issue Coins to Student</h3>
-
-      <form method="POST" action="{% url 'wallet:admin_credit_panel' %}">
-        {% csrf_token %}
-
-        <div class="form-group">
-          <label class="form-label">Student Email</label>
-          <input type="email" name="student_email" id="targetEmailInput" required class="form-input" placeholder="e.g. student@gmail.com">
-          <small style="color: var(--muted); font-size: 11px;">Click 'Select' in the student list on the right to auto-fill.</small>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Coins to Add</label>
-          <input type="number" name="coin_amount" required min="1" step="1" class="form-input" placeholder="e.g. 100">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Audit / Reference Note</label>
-          <input type="text" name="note" required class="form-input" placeholder="e.g. WhatsApp POP verified - R100 Pack - Ref #1043">
-        </div>
-
-        <button type="submit" class="btn primary" style="width: 100%; padding: 13px;">
-          ➕ CREDIT COINS NOW
-        </button>
-      </form>
-    </div>
-
-    <!-- Student Search & Quick Select List -->
-    <div class="dash-section">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <h3>Registered Students</h3>
-
-        <form method="GET" action="{% url 'wallet:admin_credit_panel' %}" style="display: flex; gap: 6px;">
-          <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search email/name..." style="padding: 6px 10px; font-size: 12px;">
-          <button type="submit" class="btn outline small">Search</button>
+  <!-- Sticky Mini-Nav Bar -->
+  <div class="admin-sticky-bar">
+    <div class="admin-sticky-inner">
+      <h2 class="admin-sticky-title">
+        <i class="fa-solid fa-coins" style="color: #d97706;"></i> Manual Coin Credits
+        <span style="font-size: 11px; font-weight: 700; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 999px;">{{ users|length }} Students</span>
+      </h2>
+      <div class="admin-sticky-controls">
+        <form method="GET" action="{% url 'wallet:admin_credit_panel' %}" class="admin-mini-search" style="margin: 0;">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" name="q" value="{{ search_query }}" placeholder="Search student email or name...">
         </form>
-      </div>
-
-      <div style="max-height: 380px; overflow-y: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-          <thead>
-            <tr style="border-bottom: 2px solid var(--line); text-align: left; color: var(--muted);">
-              <th style="padding: 8px;">Email / Name</th>
-              <th style="padding: 8px;">Grade</th>
-              <th style="padding: 8px;">Coins</th>
-              <th style="padding: 8px; text-align: right;">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for u in users %}
-              <tr style="border-bottom: 1px solid var(--line);">
-                <td style="padding: 10px 8px;">
-                  <b>{{ u.email }}</b>
-                  <div style="color: var(--muted); font-size: 11px;">{{ u.full_name|default:"No name" }} &bull; {{ u.phone_number }}</div>
-                </td>
-                <td style="padding: 10px 8px;">{{ u.grade }}</td>
-                <td style="padding: 10px 8px; font-weight: 800; color: var(--gold-dark);"><i class="fa-solid fa-coins"></i> {{ u.wallet.coins }}</td>
-                <td style="padding: 10px 8px; text-align: right;">
-                  <button type="button" class="btn outline small" onclick="document.getElementById('targetEmailInput').value='{{ u.email }}'; document.getElementById('targetEmailInput').focus();">
-                    Select
-                  </button>
-                </td>
-              </tr>
-            {% empty %}
-              <tr>
-                <td colspan="4" style="text-align: center; padding: 25px; color: var(--muted);">No students found.</td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+        {% if search_query %}
+          <a href="{% url 'wallet:admin_credit_panel' %}" class="admin-mini-btn">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </a>
+        {% endif %}
+        <a href="{% url 'wallet:coin_history' %}?view=all" class="admin-mini-btn">
+          <i class="fa-solid fa-table-list"></i> Global Ledger
+        </a>
+        <button type="button" class="admin-mini-btn success" onclick="openCreditModal('', '')">
+          <i class="fa-solid fa-plus"></i> Issue Coins
+        </button>
       </div>
     </div>
-
   </div>
 
-  <!-- Recent Global Audit Log -->
-  <div class="dash-section" style="margin-top: 30px;">
-    <h3>Recent Coin Transactions Ledger</h3>
-    <div style="overflow-x: auto; margin-top: 14px;">
-      <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+  <!-- Students Table -->
+  <div class="admin-card">
+    <div class="admin-card-hdr">
+      <strong style="font-size: 13px; color: var(--blue);"><i class="fa-solid fa-user-graduate" style="color: #16a34a;"></i> Registered Student Wallets</strong>
+      <span style="font-size: 11px; color: var(--muted);">Click Credit on any row to open the instant top-up modal</span>
+    </div>
+    <div style="overflow-x: auto;">
+      <table class="admin-tbl">
         <thead>
-          <tr style="border-bottom: 2px solid var(--line); text-align: left; color: var(--muted);">
-            <th style="padding: 10px 8px;">Timestamp</th>
-            <th style="padding: 10px 8px;">Student Account</th>
-            <th style="padding: 10px 8px;">Type</th>
-            <th style="padding: 10px 8px;">Note / Description</th>
-            <th style="padding: 10px 8px;">Issued By</th>
-            <th style="padding: 10px 8px; text-align: right;">Amount</th>
+          <tr>
+            <th>Student</th>
+            <th>Phone</th>
+            <th>Grade</th>
+            <th>Current Balance</th>
+            <th style="text-align: right;">Action</th>
           </tr>
         </thead>
         <tbody>
-          {% for tx in recent_transactions %}
-            <tr style="border-bottom: 1px solid var(--line);">
-              <td style="padding: 10px 8px; color: var(--muted);">{{ tx.created_at|date:"M d, H:i" }}</td>
-              <td style="padding: 10px 8px;"><b>{{ tx.wallet.user.email }}</b></td>
-              <td style="padding: 10px 8px;"><span class="badge curriculum" style="font-size: 10px;">{{ tx.get_transaction_type_display }}</span></td>
-              <td style="padding: 10px 8px;">{{ tx.description }}</td>
-              <td style="padding: 10px 8px; color: var(--muted);">{{ tx.created_by.email|default:"System" }}</td>
-              <td style="padding: 10px 8px; text-align: right; font-weight: 800; color: {% if tx.amount > 0 %}var(--green){% else %}var(--red){% endif %};">
-                {% if tx.amount > 0 %}+{{ tx.amount }}{% else %}{{ tx.amount }}{% endif %}
+          {% for u in users %}
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 9px;">
+                  <img src="{{ u.avatar_url }}" alt="" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" style="width: 30px; height: 30px; border-radius: 50%; object-fit: cover;">
+                  <div>
+                    <div style="font-weight: 700; color: var(--text);">{{ u.full_name|default:"(No name)" }}</div>
+                    <div style="font-size: 11px; color: var(--blue);">{{ u.email }}</div>
+                  </div>
+                </div>
+              </td>
+              <td style="color: var(--muted);">{{ u.phone_number|default:"—" }}</td>
+              <td>{{ u.grade|default:"—" }}</td>
+              <td style="font-weight: 800; color: #b45309; white-space: nowrap;">
+                <i class="fa-solid fa-coins"></i> {{ u.wallet.coins|default:0 }} Coins
+              </td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="tbl-act-btn credit" onclick="openCreditModal('{{ u.email|escapejs }}', '{{ u.wallet.coins|default:0 }}')">
+                  <i class="fa-solid fa-plus"></i> Credit
+                </button>
+                <a href="{% url 'wallet:coin_history' %}?view=all&user_id={{ u.id }}" class="tbl-act-btn" title="View User Ledger">
+                  <i class="fa-solid fa-clock-rotate-left"></i> History
+                </a>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--muted);">No transactions recorded.</td></tr>
+            <tr><td colspan="5" style="padding: 26px; text-align: center; color: var(--muted);">No students found.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   </div>
-</section>
+
+  <!-- Collapsible Recent Coin Transactions Audit Log -->
+  <details class="admin-card" style="margin-bottom: 0;">
+    <summary class="admin-card-hdr" style="cursor: pointer; list-style: none;">
+      <strong style="font-size: 13px; color: var(--blue);"><i class="fa-solid fa-clock-rotate-left" style="color: #4f46e5;"></i> Recent Coin Transactions ({{ recent_transactions|length }})</strong>
+      <span style="font-size: 11px; color: var(--muted);">Click to expand</span>
+    </summary>
+    <div style="overflow-x: auto; max-height: 280px; overflow-y: auto;">
+      <table class="admin-tbl">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Student</th>
+            <th>Type</th>
+            <th>Note</th>
+            <th>Issued By</th>
+            <th style="text-align: right;">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in recent_transactions %}
+            <tr>
+              <td style="white-space: nowrap; color: var(--muted);">{{ tx.created_at|date:"d M H:i" }}</td>
+              <td style="font-weight: 700;">{{ tx.wallet.user.email }}</td>
+              <td><span class="badge curriculum" style="font-size: 10px;">{{ tx.get_transaction_type_display }}</span></td>
+              <td>{{ tx.description }}</td>
+              <td style="color: var(--muted);">{{ tx.created_by.email|default:"System" }}</td>
+              <td style="text-align: right; font-weight: 800; color: {% if tx.amount > 0 %}#15803d{% else %}#dc2626{% endif %};">
+                {% if tx.amount > 0 %}+{{ tx.amount }}{% else %}{{ tx.amount }}{% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" style="padding: 18px; text-align: center; color: var(--muted);">No transactions recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+
+<script>
+  function openCreditModal(email, currentBalance) {
+    Swal.fire({
+      title: 'Issue Coins to Student',
+      width: 460,
+      html: `
+        ${currentBalance !== '' ? `<div style="font-size:12px;color:#64748b;margin-bottom:10px;">Current Balance: <b>${currentBalance} Coins</b></div>` : ''}
+        <div class="swal-field"><label>Student Email *</label><input id="mcEmail" type="email" value="${email}" placeholder="student@example.com"></div>
+        <div class="swal-field"><label>Coins to Add *</label><input id="mcAmount" type="number" min="1" step="1" value="100"></div>
+        <div class="swal-field"><label>Notes (Optional)</label><input id="mcNote" type="text" placeholder="e.g. WhatsApp POP verified - R100 Pack"></div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Credit Coins Now',
+      confirmButtonColor: '#16a34a',
+      preConfirm: () => {
+        const em = document.getElementById('mcEmail').value.trim();
+        const amt = document.getElementById('mcAmount').value;
+        const note = document.getElementById('mcNote').value.trim();
+        if (!em || !amt || Number(amt) < 1) {
+          Swal.showValidationMessage('Enter a valid student email and positive coin amount.');
+          return false;
+        }
+        const fd = new FormData();
+        fd.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
+        fd.append('is_ajax', '1');
+        fd.append('student_email', em);
+        fd.append('coin_amount', amt);
+        fd.append('note', note || 'Admin Manual Credit');
+        return fetch('{% url "wallet:admin_credit_panel" %}', {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: fd
+        }).then(r => r.json()).then(d => {
+          if (d.status !== 'success') { Swal.showValidationMessage(d.message || 'Credit failed.'); return false; }
+          return d;
+        });
+      }
+    }).then(r => {
+      if (r.isConfirmed) {
+        Swal.fire({ icon: 'success', title: 'Coins Credited!', text: r.value.message, confirmButtonColor: '#16a34a' })
+          .then(() => window.location.reload());
+      }
+    });
+  }
+</script>
 {% endblock %}

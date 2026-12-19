@@ -298,26 +298,36 @@ def admin_credit_panel_view(request):
     if request.method == 'POST':
         student_email = request.POST.get('student_email', '').strip()
         coin_amount = request.POST.get('coin_amount', '0')
-        note = request.POST.get('note', 'Admin Manual Credit').strip()
+        note = request.POST.get('note', '').strip() or 'Admin Manual Credit'
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
 
         try:
             amount = int(coin_amount)
             if amount <= 0:
-                messages.error(request, "Coin amount must be a positive number.")
+                msg = "Coin amount must be a positive number."
+                if is_ajax:
+                    return JsonResponse({'status': 'error', 'message': msg}, status=400)
+                messages.error(request, msg)
             else:
-                target_user = CustomUser.objects.get(email=student_email)
+                target_user = CustomUser.objects.get(email__iexact=student_email)
                 target_wallet, _ = StudentWallet.objects.get_or_create(user=target_user)
                 target_wallet.credit_coins(amount, description=note, admin_user=request.user)
                 send_manual_coin_credit_email(target_user, amount, target_wallet.coins, note=note, request=request)
-                messages.success(
-                    request, 
-                    f"Successfully credited {amount} coins to {target_user.email}! New balance: {target_wallet.coins} coins."
-                )
+                msg = f"Successfully credited {amount} coins to {target_user.email}! New balance: {target_wallet.coins} coins."
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg, 'new_balance': target_wallet.coins})
+                messages.success(request, msg)
                 return redirect('wallet:admin_credit_panel')
         except CustomUser.DoesNotExist:
-            messages.error(request, f"Student with email '{student_email}' was not found.")
+            msg = f"Student with email '{student_email}' was not found."
+            if is_ajax:
+                return JsonResponse({'status': 'error', 'message': msg}, status=404)
+            messages.error(request, msg)
         except ValueError:
-            messages.error(request, "Invalid coin amount entered.")
+            msg = "Invalid coin amount entered."
+            if is_ajax:
+                return JsonResponse({'status': 'error', 'message': msg}, status=400)
+            messages.error(request, msg)
 
     recent_transactions = CoinTransaction.objects.select_related('wallet', 'wallet__user', 'created_by')[:20]
 

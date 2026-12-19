@@ -31,16 +31,41 @@
 {% block content %}
 <div class="admin-compact-wrap">
 
-  <!-- Compact Header -->
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-    <div>
-      <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
-        <i class="fa-solid fa-users-gear" style="color: #4f46e5;"></i> User Accounts &amp; Role Directory
+  <!-- Sticky Mini-Nav Bar (Search + Filter Modal + Add User) -->
+  <div class="admin-sticky-bar">
+    <div class="admin-sticky-inner">
+      <h2 class="admin-sticky-title">
+        <i class="fa-solid fa-users-gear" style="color: #4f46e5;"></i> User Accounts
+        <span style="font-size: 11px; font-weight: 700; background: #eef2ff; color: #3730a3; padding: 2px 8px; border-radius: 999px;">{{ users|length }}</span>
       </h2>
+
+      <div class="admin-sticky-controls">
+        <form method="GET" class="admin-mini-search" style="margin: 0;">
+          <input type="hidden" name="role" value="{{ role_filter }}">
+          <input type="hidden" name="grade" value="{{ grade_filter }}">
+          <input type="hidden" name="status" value="{{ status_filter }}">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" name="q" value="{{ search_q }}" placeholder="Search name, email, phone..." aria-label="Search users">
+        </form>
+
+        <button type="button" class="admin-mini-btn {% if role_filter != 'ALL' or grade_filter != 'ALL' or status_filter != 'ALL' %}has-filter{% endif %}" onclick="openUserFiltersModal()">
+          <i class="fa-solid fa-sliders"></i> Filters
+          {% if role_filter != 'ALL' or grade_filter != 'ALL' or status_filter != 'ALL' %}
+            <span class="admin-filter-badge">ON</span>
+          {% endif %}
+        </button>
+
+        {% if search_q or role_filter != 'ALL' or grade_filter != 'ALL' or status_filter != 'ALL' %}
+          <a href="{% url 'accounts:admin_user_list' %}" class="admin-mini-btn" title="Clear all filters">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </a>
+        {% endif %}
+
+        <button type="button" class="admin-mini-btn success" onclick="openCreateUserModal()">
+          <i class="fa-solid fa-user-plus"></i> Add User
+        </button>
+      </div>
     </div>
-    <button type="button" class="btn primary small" onclick="openCreateUserModal()" style="padding: 7px 14px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; background: #16a34a; border-color: #16a34a;">
-      <i class="fa-solid fa-user-plus"></i> Add User
-    </button>
   </div>
 
   <!-- Compact KPI Strip -->
@@ -63,36 +88,8 @@
     </div>
   </div>
 
-  <!-- Table Card with Integrated Filter Toolbar -->
+  <!-- Table Card -->
   <div class="admin-card">
-    <div class="admin-toolbar">
-      <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-        <a href="?role=ALL{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'ALL' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">All</a>
-        <a href="?role=STUDENT{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'STUDENT' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Students</a>
-        <a href="?role=TUTOR{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'TUTOR' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Tutors</a>
-        <a href="?role=ADMIN{% if search_q %}&q={{ search_q }}{% endif %}{% if grade_filter != 'ALL' %}&grade={{ grade_filter }}{% endif %}{% if status_filter != 'ALL' %}&status={{ status_filter }}{% endif %}" class="btn {% if role_filter == 'ADMIN' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Admins</a>
-      </div>
-
-      <form method="GET" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-        <input type="hidden" name="role" value="{{ role_filter }}">
-        <input type="text" name="q" value="{{ search_q }}" placeholder="Search name, email, phone..." class="input-control" style="padding: 5px 10px; font-size: 12px; width: 210px; height: 30px;">
-        <select name="grade" class="input-control" style="padding: 4px 8px; font-size: 11.5px; width: 125px; height: 30px;" onchange="this.form.submit()">
-          <option value="ALL" {% if grade_filter == 'ALL' %}selected{% endif %}>All Grades</option>
-          {% for code, label in grade_choices %}
-            <option value="{{ code }}" {% if grade_filter == code %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-        <select name="status" class="input-control" style="padding: 4px 8px; font-size: 11.5px; width: 115px; height: 30px;" onchange="this.form.submit()">
-          <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Status</option>
-          <option value="ACTIVE" {% if status_filter == 'ACTIVE' %}selected{% endif %}>Active</option>
-          <option value="SUSPENDED" {% if status_filter == 'SUSPENDED' %}selected{% endif %}>Suspended</option>
-        </select>
-        <button type="submit" class="btn outline small" style="padding: 4px 10px; font-size: 11px; height: 30px;">Go</button>
-        {% if search_q or grade_filter != 'ALL' or status_filter != 'ALL' %}
-          <a href="{% url 'accounts:admin_user_list' %}?role={{ role_filter }}" class="btn outline small" style="padding: 4px 8px; font-size: 11px; height: 30px; color: var(--muted);">Reset</a>
-        {% endif %}
-      </form>
-    </div>
 
     {% if users %}
       <div style="overflow-x: auto;">
@@ -226,6 +223,56 @@
 </div>
 
 <script>
+  function openUserFiltersModal() {
+    Swal.fire({
+      title: 'Filter User Accounts',
+      width: 440,
+      html: `
+        <div class="swal-field"><label>Role</label>
+          <select id="fltRole">
+            <option value="ALL" {% if role_filter == 'ALL' %}selected{% endif %}>All Roles</option>
+            <option value="STUDENT" {% if role_filter == 'STUDENT' %}selected{% endif %}>Students</option>
+            <option value="TUTOR" {% if role_filter == 'TUTOR' %}selected{% endif %}>Tutors</option>
+            <option value="ADMIN" {% if role_filter == 'ADMIN' %}selected{% endif %}>Admins</option>
+          </select>
+        </div>
+        <div class="swal-field"><label>Grade</label>
+          <select id="fltGrade">
+            <option value="ALL" {% if grade_filter == 'ALL' %}selected{% endif %}>All Grades</option>
+            {% for code, label in grade_choices %}
+              <option value="{{ code|escapejs }}" {% if grade_filter == code %}selected{% endif %}>{{ label|escapejs }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="swal-field"><label>Account Status</label>
+          <select id="fltStatus">
+            <option value="ALL" {% if status_filter == 'ALL' %}selected{% endif %}>All Statuses</option>
+            <option value="ACTIVE" {% if status_filter == 'ACTIVE' %}selected{% endif %}>Active Only</option>
+            <option value="SUSPENDED" {% if status_filter == 'SUSPENDED' %}selected{% endif %}>Suspended Only</option>
+          </select>
+        </div>
+      `,
+      showDenyButton: true,
+      showCancelButton: true,
+      confirmButtonText: 'Apply Filters',
+      denyButtonText: 'Reset All',
+      confirmButtonColor: '#4f46e5',
+      denyButtonColor: '#64748b'
+    }).then(res => {
+      if (res.isConfirmed) {
+        const params = new URLSearchParams();
+        params.set('role', document.getElementById('fltRole').value);
+        params.set('grade', document.getElementById('fltGrade').value);
+        params.set('status', document.getElementById('fltStatus').value);
+        const q = '{{ search_q|escapejs }}';
+        if (q) params.set('q', q);
+        window.location.href = '{% url "accounts:admin_user_list" %}?' + params.toString();
+      } else if (res.isDenied) {
+        window.location.href = '{% url "accounts:admin_user_list" %}';
+      }
+    });
+  }
+
   function postAdminAjax(url, formData) {
     formData.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
     formData.append('is_ajax', '1');

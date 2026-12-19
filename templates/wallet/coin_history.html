@@ -67,293 +67,216 @@
 {% endblock %}
 
 {% block content %}
-<section class="section" style="padding-top: 30px; max-width: 1240px; margin: 0 auto;">
+<section class="section" style="padding: 6px 0 24px; max-width: 1280px; margin: 0 auto;">
 
-  <!-- Header & Eyebrow -->
-  <div class="section-heading">
-    <div class="eyebrow" style="color: #b45309; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; margin-bottom: 8px;">
-      {% if view_scope == 'all' %}PLATFORM AUDIT & LEDGER{% else %}STUDENT WALLET LEDGER{% endif %}
+  <!-- Sticky Mini-Nav Bar (Search + Filter Modal + Quick Actions) -->
+  <div class="admin-sticky-bar">
+    <div class="admin-sticky-inner">
+      <h2 class="admin-sticky-title">
+        <i class="fa-solid fa-table-list" style="color: #4f46e5;"></i>
+        {% if view_scope == 'all' %}GLOBAL COIN TRANSACTIONS LEDGER{% else %}MY COIN TRANSACTION HISTORY{% endif %}
+        <span style="font-size: 11px; font-weight: 700; background: #eef2ff; color: #3730a3; padding: 2px 8px; border-radius: 999px;">{{ page_obj.paginator.count }}</span>
+      </h2>
+
+      <div class="admin-sticky-controls">
+        <form method="GET" class="admin-mini-search" style="margin: 0;">
+          <input type="hidden" name="view" value="{{ view_scope }}">
+          {% if target_user %}<input type="hidden" name="user_id" value="{{ target_user.id }}">{% endif %}
+          <input type="hidden" name="type" value="{{ type_filter }}">
+          <input type="hidden" name="days" value="{{ days_filter }}">
+          <input type="hidden" name="sort" value="{{ sort }}">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" name="q" value="{{ q }}" placeholder="Search user, email, note..." aria-label="Search ledger">
+        </form>
+
+        <button type="button" class="admin-mini-btn {% if type_filter != 'ALL' or days_filter != 'ALL' or sort != 'newest' %}has-filter{% endif %}" onclick="openLedgerFilterModal()">
+          <i class="fa-solid fa-sliders"></i> Filters
+          {% if type_filter != 'ALL' or days_filter != 'ALL' or sort != 'newest' %}
+            <span class="admin-filter-badge">ON</span>
+          {% endif %}
+        </button>
+
+        {% if q or type_filter != 'ALL' or days_filter != 'ALL' or sort != 'newest' or target_user %}
+          <a href="?view={{ view_scope }}" class="admin-mini-btn" title="Clear filters">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </a>
+        {% endif %}
+
+        {% if is_admin %}
+          <a href="{% url 'wallet:transfer_coins' %}" class="admin-mini-btn primary">
+            <i class="fa-solid fa-paper-plane"></i> Transfer
+          </a>
+          <a href="{% url 'wallet:admin_credit_panel' %}" class="admin-mini-btn success">
+            <i class="fa-solid fa-plus"></i> Credit
+          </a>
+        {% else %}
+          <a href="{% url 'wallet:transfer_coins' %}" class="admin-mini-btn primary">
+            <i class="fa-solid fa-paper-plane"></i> Transfer
+          </a>
+          <a href="{% url 'wallet:buy_coins' %}" class="admin-mini-btn success">
+            <i class="fa-solid fa-coins"></i> Buy Coins
+          </a>
+        {% endif %}
+      </div>
     </div>
-    <h2>
-      {% if view_scope == 'all' %}GLOBAL COIN TRANSACTIONS LEDGER{% else %}MY COIN TRANSACTION HISTORY{% endif %}
-    </h2>
-    <p>
-      {% if view_scope == 'all' %}
-        Complete ledger detailing all coin deposits, resource unlocks, refunds, and balances for every user with a wallet.
-      {% else %}
-        Review your personal coin earnings, activation top-ups, study pack unlocks, and current balance.
-      {% endif %}
-    </p>
-    <div class="bar"></div>
   </div>
-
-  <!-- Admin View Scope Switcher (Toggle between All Users and My Wallet) -->
-  {% if is_admin %}
-    <div style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 18px; margin-bottom: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase;">Ledger Scope:</span>
-        <a href="?view=all" class="btn {% if view_scope == 'all' %}primary{% else %}outline{% endif %} small" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-users"></i> All Users' Wallets (Platform Ledger)
-        </a>
-        <a href="?view=my" class="btn {% if view_scope == 'my' %}primary{% else %}outline{% endif %} small" style="display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-user"></i> My Personal Wallet
-        </a>
-      </div>
-
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <a href="{% url 'wallet:transfer_coins' %}" class="btn primary small" style="background: #2563eb; display: inline-flex; align-items: center; gap: 6px; font-size: 11px;">
-          <i class="fa-solid fa-paper-plane"></i> Transfer Coins
-        </a>
-        <a href="{% url 'wallet:admin_pricing' %}" class="btn outline small" style="font-size: 11px; display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-tags" style="color: #6d28d9;"></i> Pricing & Rates
-        </a>
-        <a href="{% url 'wallet:admin_credit_panel' %}" class="btn outline small" style="font-size: 11px;">
-          <i class="fa-solid fa-plus-circle" style="color: var(--green);"></i> Manual Credit
-        </a>
-        <a href="{% url 'wallet:admin_payment_requests' %}" class="btn outline small" style="font-size: 11px;">
-          <i class="fa-solid fa-receipt" style="color: var(--gold);"></i> Payment Proofs
-        </a>
-      </div>
-    </div>
-  {% else %}
-    <!-- Student / Tutor Quick Action Bar -->
-    <div style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 12px 18px; margin-bottom: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
-      <div style="font-size: 13px; color: var(--blue); font-weight: 700;">
-        <i class="fa-solid fa-wallet" style="color: var(--gold);"></i> Your Balance: <span style="font-size: 16px; font-weight: 900;">{{ my_wallet.coins }} Coins</span>
-      </div>
-      <div style="display: flex; gap: 8px;">
-        <a href="{% url 'wallet:transfer_coins' %}" class="btn primary small" style="background: #2563eb; display: inline-flex; align-items: center; gap: 6px; font-size: 11px;">
-          <i class="fa-solid fa-paper-plane"></i> Transfer Coins
-        </a>
-        <a href="{% url 'wallet:buy_coins' %}" class="btn primary small" style="font-size: 11px; display: inline-flex; align-items: center; gap: 6px;">
-          <i class="fa-solid fa-coins"></i> Top Up Coins
-        </a>
-      </div>
-    </div>
-  {% endif %}
 
   <!-- Targeted User Banner (When Admin filters specifically for 1 user) -->
   {% if target_user %}
-    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-md); padding: 14px 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <i class="fa-solid fa-user-check" style="font-size: 22px; color: #2563eb;"></i>
-        <div>
-          <div style="font-size: 14px; font-weight: 800; color: #1e40af;">
-            Filtered by User: {{ target_user.full_name|default:target_user.email }}
-          </div>
-          <div style="font-size: 12px; color: #3b82f6;">
-            Email: <b>{{ target_user.email }}</b> &bull; Role: {{ target_user.roles_display }} &bull; Current Balance: <b>{{ target_user.wallet.coins }} Coins</b>
-          </div>
-        </div>
-      </div>
+    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px;">
       <div>
-        <a href="?view={{ view_scope }}" class="btn outline small" style="background: #fff; font-size: 11px;">
-          <i class="fa-solid fa-xmark"></i> Clear User Filter
-        </a>
+        <i class="fa-solid fa-user-check" style="color: #2563eb;"></i>
+        Filtered by <b>{{ target_user.full_name|default:target_user.email }}</b> ({{ target_user.email }}) &bull; Balance: <b>{{ target_user.wallet.coins }} Coins</b>
       </div>
+      <a href="?view={{ view_scope }}" class="admin-mini-btn" style="height: 26px; font-size: 11px;">
+        <i class="fa-solid fa-xmark"></i> Clear
+      </a>
     </div>
   {% endif %}
 
-  <!-- Summary Statistics Grid -->
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; margin-bottom: 30px;">
+  <!-- Compact Summary Statistics Strip -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px;">
     {% if view_scope == 'all' %}
-      <!-- Stat 1: Total Wallets -->
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #e0f2fe; color: #0284c7;">
-          <i class="fa-solid fa-wallet"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-wallet"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: 0.05em;">Total Wallets</div>
-          <div style="font-size: 24px; font-weight: 800; color: var(--blue);">{{ total_wallets_count }}</div>
-          <div style="font-size: 11px; color: var(--muted);">Registered accounts</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Wallets</div>
+          <div style="font-size: 18px; font-weight: 900; color: var(--blue);">{{ total_wallets_count }}</div>
         </div>
       </div>
-
-      <!-- Stat 2: Coins in Circulation -->
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #fef3c7; color: #d97706;">
-          <i class="fa-solid fa-coins"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #fef3c7; color: #d97706;"><i class="fa-solid fa-coins"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: 0.05em;">Coins in Circulation</div>
-          <div style="font-size: 24px; font-weight: 800; color: #b45309;">{{ coins_in_circulation }}</div>
-          <div style="font-size: 11px; color: var(--muted);">Held across all wallets</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Coins in Circulation</div>
+          <div style="font-size: 18px; font-weight: 900; color: #b45309;">{{ coins_in_circulation }}</div>
         </div>
       </div>
-
-      <!-- Stat 3: Total Credited All-Time -->
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #dcfce7; color: #16a34a;">
-          <i class="fa-solid fa-arrow-trend-up"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-arrow-trend-up"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: 0.05em;">Total Credited</div>
-          <div style="font-size: 24px; font-weight: 800; color: #15803d;">+{{ global_total_credited }}</div>
-          <div style="font-size: 11px; color: var(--muted);">EFT + admin topups</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Total Credited</div>
+          <div style="font-size: 18px; font-weight: 900; color: #15803d;">+{{ global_total_credited }}</div>
         </div>
       </div>
-
-      <!-- Stat 4: Total Spent All-Time -->
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #fee2e2; color: #dc2626;">
-          <i class="fa-solid fa-arrow-trend-down"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #fee2e2; color: #dc2626;"><i class="fa-solid fa-arrow-trend-down"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: 0.05em;">Total Spent</div>
-          <div style="font-size: 24px; font-weight: 800; color: #b91c1c;">-{{ global_total_debited }}</div>
-          <div style="font-size: 11px; color: var(--muted);">Content unlocks & fees</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Total Spent</div>
+          <div style="font-size: 18px; font-weight: 900; color: #b91c1c;">-{{ global_total_debited }}</div>
         </div>
       </div>
-
-      <!-- Stat 5: Total Transactions -->
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #ede9fe; color: #7c3aed;">
-          <i class="fa-solid fa-list-check"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #ede9fe; color: #7c3aed;"><i class="fa-solid fa-list-check"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); letter-spacing: 0.05em;">Total Entries</div>
-          <div style="font-size: 24px; font-weight: 800; color: #6d28d9;">{{ global_total_tx_count }}</div>
-          <div style="font-size: 11px; color: var(--muted);">Audited transactions</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Total Entries</div>
+          <div style="font-size: 18px; font-weight: 900; color: #6d28d9;">{{ global_total_tx_count }}</div>
         </div>
       </div>
     {% else %}
-      <!-- Student Personal Stats -->
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #fef3c7; color: #d97706;">
-          <i class="fa-solid fa-coins"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #fef3c7; color: #d97706;"><i class="fa-solid fa-coins"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Current Balance</div>
-          <div style="font-size: 28px; font-weight: 800; color: var(--blue);">{{ my_wallet.coins }} <span style="font-size: 14px; font-weight: 600; color: var(--muted);">Coins</span></div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Balance</div>
+          <div style="font-size: 18px; font-weight: 900; color: var(--blue);">{{ my_wallet.coins }} Coins</div>
         </div>
       </div>
-
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #dcfce7; color: #16a34a;">
-          <i class="fa-solid fa-plus-circle"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #dcfce7; color: #16a34a;"><i class="fa-solid fa-plus-circle"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Total Coins Added</div>
-          <div style="font-size: 24px; font-weight: 800; color: #15803d;">+{{ my_total_credited }}</div>
-          <div style="font-size: 11px; color: var(--muted);">Purchased / Credited</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Added</div>
+          <div style="font-size: 18px; font-weight: 900; color: #15803d;">+{{ my_total_credited }}</div>
         </div>
       </div>
-
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #fee2e2; color: #dc2626;">
-          <i class="fa-solid fa-unlock-keyhole"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #fee2e2; color: #dc2626;"><i class="fa-solid fa-unlock-keyhole"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Total Coins Spent</div>
-          <div style="font-size: 24px; font-weight: 800; color: #b91c1c;">-{{ my_total_debited }}</div>
-          <div style="font-size: 11px; color: var(--muted);">Resource Unlocks</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Spent</div>
+          <div style="font-size: 18px; font-weight: 900; color: #b91c1c;">-{{ my_total_debited }}</div>
         </div>
       </div>
-
-      <div class="ledger-stat-card">
-        <div class="stat-icon-box" style="background: #e0f2fe; color: #0284c7;">
-          <i class="fa-solid fa-receipt"></i>
-        </div>
+      <div class="ledger-stat-card" style="padding: 10px 14px; gap: 10px;">
+        <div class="stat-icon-box" style="width: 34px; height: 34px; font-size: 14px; background: #e0f2fe; color: #0284c7;"><i class="fa-solid fa-receipt"></i></div>
         <div>
-          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Activity Records</div>
-          <div style="font-size: 24px; font-weight: 800; color: #0369a1;">{{ my_total_tx_count }}</div>
-          <div style="font-size: 11px; color: var(--muted);">Total operations</div>
+          <div style="font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--muted);">Records</div>
+          <div style="font-size: 18px; font-weight: 900; color: #0369a1;">{{ my_total_tx_count }}</div>
         </div>
       </div>
     {% endif %}
   </div>
 
-  <!-- Search & Filter Controls -->
-  <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 26px; box-shadow: var(--shadow-sm);">
-    <form method="GET" style="display: flex; flex-direction: column; gap: 16px;">
-      <input type="hidden" name="view" value="{{ view_scope }}">
-      {% if target_user %}
-        <input type="hidden" name="user_id" value="{{ target_user.id }}">
-      {% endif %}
-
-      <!-- Top Row: Search and Sort -->
-      <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
-        <div style="display: flex; gap: 10px; flex-grow: 1; max-width: 600px;">
-          <div style="position: relative; flex-grow: 1;">
-            <input 
-              type="text" 
-              name="q" 
-              value="{{ q }}" 
-              placeholder="Search by learner name, email, or transaction note..." 
-              class="input-control" 
-              style="padding-left: 36px; font-size: 13px;"
-            >
-            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 12px; color: var(--muted);"></i>
+  <script>
+    function openLedgerFilterModal() {
+      Swal.fire({
+        title: 'Filter Coin Ledger',
+        width: 460,
+        html: `
+          {% if is_admin %}
+          <div style="text-align:left;margin-bottom:10px;">
+            <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Ledger Scope</label>
+            <select id="lgScope" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+              <option value="all" {% if view_scope == 'all' %}selected{% endif %}>All Users' Wallets (Platform Ledger)</option>
+              <option value="my" {% if view_scope == 'my' %}selected{% endif %}>My Personal Wallet</option>
+            </select>
           </div>
-          <button type="submit" class="btn primary small" style="padding: 10px 18px;">
-            Search
-          </button>
-          {% if q or type_filter != 'ALL' or days_filter != 'ALL' or sort != 'newest' %}
-            <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}" class="btn outline small" style="padding: 10px 14px; color: var(--muted);">
-              Reset
-            </a>
           {% endif %}
-        </div>
-
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <label style="font-size: 12px; color: var(--muted); font-weight: 700;">Sort By:</label>
-          <select name="sort" class="input-control" style="width: auto; font-size: 12px; padding: 6px 12px;" onchange="this.form.submit()">
-            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
-            <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
-            <option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest Amount</option>
-            <option value="lowest" {% if sort == 'lowest' %}selected{% endif %}>Lowest Amount</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Bottom Row: Type and Time Filter Pills -->
-      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; border-top: 1px solid var(--line); padding-top: 14px;">
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-          <span style="font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-right: 4px;">Type:</span>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=ALL&days={{ days_filter }}" class="btn {% if type_filter == 'ALL' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            All ({{ page_obj.paginator.count }})
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=CREDIT&days={{ days_filter }}" class="btn {% if type_filter == 'CREDIT' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            <i class="fa-solid fa-arrow-down-left" style="color: #10b981;"></i> Credits (+)
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=DEBIT&days={{ days_filter }}" class="btn {% if type_filter == 'DEBIT' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            <i class="fa-solid fa-arrow-up-right" style="color: #ef4444;"></i> Debits (-)
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=TRANSFER&days={{ days_filter }}" class="btn {% if type_filter == 'TRANSFER' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            <i class="fa-solid fa-paper-plane" style="color: #3b82f6;"></i> Peer Transfers
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=CONTENT_UNLOCK&days={{ days_filter }}" class="btn {% if type_filter == 'CONTENT_UNLOCK' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            Single Unlocks
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=COURSE_UNLOCK&days={{ days_filter }}" class="btn {% if type_filter == 'COURSE_UNLOCK' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            Course Bundles
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=ADMIN_CREDIT&days={{ days_filter }}" class="btn {% if type_filter == 'ADMIN_CREDIT' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            Admin Credits
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type=PAYMENT_APPROVED&days={{ days_filter }}" class="btn {% if type_filter == 'PAYMENT_APPROVED' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            EFT / POP Approved
-          </a>
-        </div>
-
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-left: auto;">
-          <span style="font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-right: 4px;">Time:</span>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type={{ type_filter }}&days=ALL" class="btn {% if days_filter == 'ALL' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            All Time
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type={{ type_filter }}&days=1" class="btn {% if days_filter == '1' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            Today
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type={{ type_filter }}&days=7" class="btn {% if days_filter == '7' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            7 Days
-          </a>
-          <a href="?view={{ view_scope }}{% if target_user %}&user_id={{ target_user.id }}{% endif %}&q={{ q }}&sort={{ sort }}&type={{ type_filter }}&days=30" class="btn {% if days_filter == '30' %}primary{% else %}outline{% endif %} small" style="font-size: 11px; padding: 4px 10px;">
-            30 Days
-          </a>
-        </div>
-      </div>
-    </form>
-  </div>
+          <div style="text-align:left;margin-bottom:10px;">
+            <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Transaction Type</label>
+            <select id="lgType" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+              <option value="ALL" {% if type_filter == 'ALL' %}selected{% endif %}>All Types</option>
+              <option value="CREDIT" {% if type_filter == 'CREDIT' %}selected{% endif %}>Credits (+)</option>
+              <option value="DEBIT" {% if type_filter == 'DEBIT' %}selected{% endif %}>Debits (-)</option>
+              <option value="TRANSFER" {% if type_filter == 'TRANSFER' %}selected{% endif %}>Peer Transfers</option>
+              <option value="CONTENT_UNLOCK" {% if type_filter == 'CONTENT_UNLOCK' %}selected{% endif %}>Single Unlocks</option>
+              <option value="COURSE_UNLOCK" {% if type_filter == 'COURSE_UNLOCK' %}selected{% endif %}>Course Bundles</option>
+              <option value="ADMIN_CREDIT" {% if type_filter == 'ADMIN_CREDIT' %}selected{% endif %}>Admin Credits</option>
+              <option value="PAYMENT_APPROVED" {% if type_filter == 'PAYMENT_APPROVED' %}selected{% endif %}>EFT / POP Approved</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div style="text-align:left;">
+              <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Timeframe</label>
+              <select id="lgDays" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+                <option value="ALL" {% if days_filter == 'ALL' %}selected{% endif %}>All Time</option>
+                <option value="1" {% if days_filter == '1' %}selected{% endif %}>Today</option>
+                <option value="7" {% if days_filter == '7' %}selected{% endif %}>Last 7 Days</option>
+                <option value="30" {% if days_filter == '30' %}selected{% endif %}>Last 30 Days</option>
+              </select>
+            </div>
+            <div style="text-align:left;">
+              <label style="display:block;font-size:11px;font-weight:700;color:#334155;margin-bottom:4px;">Sort By</label>
+              <select id="lgSort" style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:12.5px;">
+                <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest First</option>
+                <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+                <option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest Amount</option>
+                <option value="lowest" {% if sort == 'lowest' %}selected{% endif %}>Lowest Amount</option>
+              </select>
+            </div>
+          </div>
+        `,
+        showDenyButton: true,
+        showCancelButton: true,
+        confirmButtonText: 'Apply Filters',
+        denyButtonText: 'Reset',
+        confirmButtonColor: '#4f46e5',
+        denyButtonColor: '#64748b'
+      }).then(res => {
+        if (res.isConfirmed) {
+          const p = new URLSearchParams();
+          const scopeEl = document.getElementById('lgScope');
+          p.set('view', scopeEl ? scopeEl.value : '{{ view_scope }}');
+          {% if target_user %}p.set('user_id', '{{ target_user.id }}');{% endif %}
+          const q = '{{ q|escapejs }}';
+          if (q) p.set('q', q);
+          p.set('type', document.getElementById('lgType').value);
+          p.set('days', document.getElementById('lgDays').value);
+          p.set('sort', document.getElementById('lgSort').value);
+          window.location.href = '?' + p.toString();
+        } else if (res.isDenied) {
+          window.location.href = '?view={{ view_scope }}';
+        }
+      });
+    }
+  </script>
 
   <!-- Transactions Table Card -->
   <div style="background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-sm); margin-bottom: 30px;">

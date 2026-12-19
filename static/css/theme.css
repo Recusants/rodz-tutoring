@@ -522,6 +522,125 @@ body.admin-mode-ui {
   padding-right: 0;
 }
 
+/* Unified Sticky Mini-Nav Bar for Admin Views */
+.admin-sticky-bar {
+  position: sticky;
+  top: -16px;
+  z-index: 45;
+  background: #f1f5f9;
+  padding: 10px 0 10px;
+  margin-bottom: 12px;
+}
+.admin-sticky-inner {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 8px 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-sticky-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--blue);
+  margin: 0;
+  white-space: nowrap;
+}
+.admin-sticky-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.admin-mini-search {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+}
+.admin-mini-search i {
+  position: absolute;
+  left: 9px;
+  font-size: 11px;
+  color: #64748b;
+  pointer-events: none;
+}
+.admin-mini-search input {
+  height: 31px;
+  padding: 0 10px 0 27px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 12px;
+  width: 210px;
+  background: #f8fafc;
+  color: var(--text);
+  outline: none;
+  box-sizing: border-box;
+}
+.admin-mini-search input:focus {
+  border-color: #4f46e5;
+  background: #ffffff;
+}
+.admin-mini-btn {
+  height: 31px;
+  padding: 0 11px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+.admin-mini-btn:hover {
+  border-color: #4f46e5;
+  color: #4f46e5;
+  background: #eef2ff;
+}
+.admin-mini-btn.primary {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #ffffff;
+}
+.admin-mini-btn.primary:hover {
+  background: #4338ca;
+  color: #ffffff;
+}
+.admin-mini-btn.success {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+.admin-mini-btn.success:hover {
+  background: #15803d;
+  color: #ffffff;
+}
+.admin-mini-btn.has-filter {
+  border-color: #4f46e5;
+  background: #eef2ff;
+  color: #3730a3;
+}
+.admin-filter-badge {
+  background: #4f46e5;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
 /* Pinned Compact Admin App Footer */
 footer.admin-app-footer {
   height: 34px;

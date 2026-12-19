@@ -20,33 +20,32 @@
 
 {% block content %}
 <div class="admin-compact-wrap">
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-    <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
-      <i class="fa-solid fa-receipt" style="color: #4f46e5;"></i> Payment Proof &amp; Coin Activations
-    </h2>
-    <span style="background: {% if pending_count > 0 %}#fef3c7; color: #92400e;{% else %}#dcfce7; color: #166534;{% endif %} padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800;">
-      {{ pending_count }} Pending Verification
-    </span>
+  <!-- Sticky Mini-Nav Bar -->
+  <div class="admin-sticky-bar">
+    <div class="admin-sticky-inner">
+      <h2 class="admin-sticky-title">
+        <i class="fa-solid fa-receipt" style="color: #4f46e5;"></i> Payment Requests
+        <span style="font-size: 11px; font-weight: 700; background: {% if pending_count > 0 %}#fef3c7; color: #92400e;{% else %}#dcfce7; color: #166534;{% endif %} padding: 2px 8px; border-radius: 999px;">{{ pending_count }} Pending</span>
+      </h2>
+      <div class="admin-sticky-controls">
+        <form method="GET" class="admin-mini-search" style="margin: 0;">
+          <input type="hidden" name="status" value="{{ status_filter }}">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" name="q" value="{{ search_q }}" placeholder="Search student or ref...">
+        </form>
+        <button type="button" class="admin-mini-btn {% if status_filter != 'PENDING' %}has-filter{% endif %}" onclick="openPaymentFilterModal()">
+          <i class="fa-solid fa-sliders"></i> Filter: {{ status_filter|title }}
+        </button>
+        {% if search_q or status_filter != 'PENDING' %}
+          <a href="{% url 'wallet:admin_payment_requests' %}" class="admin-mini-btn">
+            <i class="fa-solid fa-rotate-left"></i> Reset
+          </a>
+        {% endif %}
+      </div>
+    </div>
   </div>
 
   <div class="admin-card">
-    <div class="admin-toolbar">
-      <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-        <a href="?status=PENDING" class="btn {% if status_filter == 'PENDING' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Pending ({{ pending_count }})</a>
-        <a href="?status=APPROVED" class="btn {% if status_filter == 'APPROVED' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Approved</a>
-        <a href="?status=REJECTED" class="btn {% if status_filter == 'REJECTED' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">Declined</a>
-        <a href="?status=ALL" class="btn {% if status_filter == 'ALL' %}primary{% else %}outline{% endif %} small" style="padding: 4px 10px; font-size: 11px;">All</a>
-      </div>
-
-      <form method="GET" style="display: flex; gap: 6px; align-items: center;">
-        <input type="hidden" name="status" value="{{ status_filter }}">
-        <input type="text" name="q" value="{{ search_q }}" placeholder="Search student or ref..." class="input-control" style="padding: 5px 10px; font-size: 12px; width: 220px; height: 30px;">
-        <button type="submit" class="btn outline small" style="padding: 4px 10px; font-size: 11px; height: 30px;">Go</button>
-        {% if search_q %}
-          <a href="?status={{ status_filter }}" class="btn outline small" style="padding: 4px 8px; font-size: 11px; height: 30px; color: var(--muted);">Clear</a>
-        {% endif %}
-      </form>
-    </div>
 
     <div style="overflow-x: auto;">
       <table class="admin-tbl">
@@ -135,6 +134,32 @@
 </div>
 
 <script>
+  function openPaymentFilterModal() {
+    Swal.fire({
+      title: 'Filter Payment Requests',
+      width: 400,
+      input: 'select',
+      inputOptions: {
+        PENDING: 'Pending Verification ({{ pending_count }})',
+        APPROVED: 'Approved & Credited',
+        REJECTED: 'Declined',
+        ALL: 'All Submissions'
+      },
+      inputValue: '{{ status_filter }}',
+      showCancelButton: true,
+      confirmButtonText: 'Apply Filter',
+      confirmButtonColor: '#4f46e5'
+    }).then(res => {
+      if (res.isConfirmed && res.value) {
+        const params = new URLSearchParams();
+        params.set('status', res.value);
+        const q = '{{ search_q|escapejs }}';
+        if (q) params.set('q', q);
+        window.location.href = '?' + params.toString();
+      }
+    });
+  }
+
   function postPaymentAction(fd) {
     fd.append('csrfmiddlewaretoken', window.getCsrfToken ? window.getCsrfToken() : '{{ csrf_token }}');
     fd.append('is_ajax', '1');

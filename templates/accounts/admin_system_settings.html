@@ -32,22 +32,25 @@
 {% block content %}
 <div class="sys-wrap">
 
-  <!-- Compact Header -->
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-    <div>
-      <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
+  <!-- Sticky Mini-Nav Bar -->
+  <div class="admin-sticky-bar">
+    <div class="admin-sticky-inner">
+      <h2 class="admin-sticky-title">
         <i class="fa-solid fa-gear" style="color: #4f46e5;"></i> SYSTEM CONFIGURATION MANAGEMENT
+        {% if smtp_is_active %}
+          <span class="badge" style="background:#dcfce7; color:#166534; font-size: 10.5px; font-weight: 800;">● LIVE SMTP</span>
+        {% else %}
+          <span class="badge" style="background:#fef3c7; color:#92400e; font-size: 10.5px; font-weight: 800;">● CONSOLE</span>
+        {% endif %}
       </h2>
-    </div>
-    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-      {% if smtp_is_active %}
-        <span class="badge" style="background:#dcfce7; color:#166534; font-size: 11px; font-weight: 800;">● LIVE SMTP ACTIVE</span>
-      {% else %}
-        <span class="badge" style="background:#fef3c7; color:#92400e; font-size: 11px; font-weight: 800;">● CONSOLE MODE</span>
-      {% endif %}
-      <button type="button" class="btn primary small" onclick="openTestEmailModal()" style="padding: 6px 12px; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-paper-plane"></i> Send Test Email
-      </button>
+      <div class="admin-sticky-controls">
+        <button type="button" class="admin-mini-btn" onclick="openSmtpModal()">
+          <i class="fa-solid fa-server"></i> SMTP
+        </button>
+        <button type="button" class="admin-mini-btn primary" onclick="openTestEmailModal()">
+          <i class="fa-solid fa-paper-plane"></i> Send Test Email
+        </button>
+      </div>
     </div>
   </div>
 
