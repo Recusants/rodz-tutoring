@@ -328,6 +328,10 @@ body.admin-mode-ui {
 }
 
 /* Collapsed Desktop Rail */
+.admin-app-shell.sidebar-no-transition .admin-sidebar,
+.admin-app-shell.sidebar-no-transition .admin-collapse-btn i {
+  transition: none !important;
+}
 .admin-app-shell.sidebar-collapsed .admin-sidebar {
   width: 64px;
 }

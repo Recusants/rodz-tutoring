@@ -52,6 +52,19 @@
 {% if is_admin_ui %}
   <!-- Full-Viewport Admin App Shell -->
   <div class="admin-app-shell" id="adminAppShell">
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('rodzAdminSidebarCollapsed') === '1' && window.innerWidth > 992) {
+            var sh = document.getElementById('adminAppShell');
+            sh.classList.add('sidebar-collapsed', 'sidebar-no-transition');
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () { sh.classList.remove('sidebar-no-transition'); });
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
     <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
 
     <!-- Collapsible & Scrollable Admin Sidebar -->
@@ -759,12 +772,6 @@
       const backdrop = document.getElementById('adminSidebarBackdrop');
 
       if (adminShell) {
-        try {
-          if (localStorage.getItem('rodzAdminSidebarCollapsed') === '1' && window.innerWidth > 992) {
-            adminShell.classList.add('sidebar-collapsed');
-          }
-        } catch (e) {}
-
         if (collapseBtn) {
           collapseBtn.addEventListener('click', function () {
             if (window.innerWidth <= 992) {
