@@ -140,9 +140,25 @@ h1, h2, h3, h4 {
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
   border-radius: var(--radius-md);
   min-width: 230px;
+  max-height: calc(100vh - 110px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
   padding: 6px;
   display: none;
   z-index: 110;
+}
+.dropdown-menu::-webkit-scrollbar {
+  width: 6px;
+}
+.dropdown-menu::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+.dropdown-menu::-webkit-scrollbar-track {
+  background: transparent;
 }
 .dropdown:hover .dropdown-menu,
 .dropdown:focus-within .dropdown-menu,
@@ -1341,6 +1357,9 @@ table {
     padding: 8px;
     width: 100%;
     max-width: 100%;
+    max-height: 60vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .dropdown-menu.dropdown-right {
     min-width: 100%;

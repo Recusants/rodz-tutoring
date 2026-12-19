@@ -46,7 +46,7 @@ def send_branded_email(
     if not recipients:
         return False
 
-    full_subject = subject if subject.startswith('[Rodz Tutoring]') else f"[Rodz Tutoring] {subject}"
+    full_subject = subject if subject.startswith('Rodz Tutoring') else f"Rodz Tutoring — {subject}"
     context = {
         'subject': full_subject,
         'subtitle': subtitle or 'Empower Your Future • Platform Notification',

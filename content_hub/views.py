@@ -77,7 +77,7 @@ def contact_view(request):
             messages.error(request, "Please fill in all required fields.")
         else:
             recipient_email = getattr(settings, 'CONTACT_FORM_RECIPIENT_EMAIL', 'rodstutoring@gmail.com')
-            email_subject = f"[Rodz Tutoring Contact] {subject or 'General Inquiry'} — {name}"
+            email_subject = f"Rodz Tutoring Contact — {subject or 'General Inquiry'} ({name})"
             email_body = (
                 f"New online message submitted via Rodz Tutoring Contact Page:\n\n"
                 f"Name: {name}\n"
