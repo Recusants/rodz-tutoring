@@ -557,5 +557,46 @@ class EmailNotificationTestCase(TestCase):
         self.assertTrue(any(sender.email in m.to for m in mail.outbox))
         self.assertTrue(any(recipient.email in m.to for m in mail.outbox))
 
+    def test_guardian_details_saved_on_registration_and_profile_update(self):
+        res = self.client.post('/accounts/register/', {
+            'full_name': 'Learner With Guardian',
+            'email': 'guardianlearner@example.com',
+            'phone_number': '+27 74 333 4444',
+            'grade': 'Grade 10',
+            'curriculum': 'Caps',
+            'guardian_name': 'Grace Mphisa',
+            'guardian_relationship': 'Mother',
+            'guardian_phone': '+27 82 555 6666',
+            'guardian_email': 'grace@example.com',
+            'is_student': 'on',
+            'password': 'StrongPass123!',
+            'password_confirm': 'StrongPass123!',
+        }, follow=True)
+        self.assertEqual(res.status_code, 200)
+        user = CustomUser.objects.get(email='guardianlearner@example.com')
+        self.assertEqual(user.guardian_name, 'Grace Mphisa')
+        self.assertEqual(user.guardian_relationship, 'Mother')
+        self.assertEqual(user.guardian_phone, '+27 82 555 6666')
+        self.assertEqual(user.guardian_email, 'grace@example.com')
+
+        # Update guardian details via profile page
+        upd = self.client.post('/accounts/profile/', {
+            'action': 'update_profile',
+            'full_name': 'Learner With Guardian',
+            'phone_number': '+27 74 333 4444',
+            'grade': 'Grade 11',
+            'curriculum': 'IEB',
+            'guardian_name': 'David Mphisa',
+            'guardian_relationship': 'Father',
+            'guardian_phone': '+27 83 777 8888',
+            'guardian_email': 'david@example.com',
+        }, follow=True)
+        self.assertEqual(upd.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.guardian_name, 'David Mphisa')
+        self.assertEqual(user.guardian_relationship, 'Father')
+        self.assertEqual(user.guardian_phone, '+27 83 777 8888')
+        self.assertEqual(user.guardian_email, 'david@example.com')
+
 
 

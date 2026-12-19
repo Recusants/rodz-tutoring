@@ -25,13 +25,14 @@ class CustomUserAdmin(UserAdmin):
     list_display = ('email', 'full_name', 'phone_number', 'grade', 'curriculum', 'roles_display', 'tutor_status', 'is_staff', 'is_active')
     list_filter = ('tutor_status', 'is_student', 'is_tutor', 'is_admin_role', 'grade', 'curriculum', 'is_staff', 'is_active')
     ordering = ('email',)
-    search_fields = ('email', 'full_name', 'phone_number')
+    search_fields = ('email', 'full_name', 'phone_number', 'guardian_name', 'guardian_phone', 'guardian_email')
     inlines = [StudentWalletInline, ContentUnlockInline]
     actions = ['activate_users', 'suspend_users', 'credit_50_coins', 'approve_tutors', 'reject_tutors']
 
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
         ('Personal Info', {'fields': ('full_name', 'phone_number', 'grade', 'curriculum', 'profile_picture', 'bio')}),
+        ('Parent / Guardian Info', {'fields': ('guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email')}),
         ('Tutor Review Status', {'fields': ('tutor_status', 'tutor_applied_at', 'tutor_approved_at', 'tutor_reviewed_by', 'tutor_rejection_reason')}),
         ('Roles & Permissions', {'fields': (
             'is_student', 'is_tutor', 'is_admin_role',

@@ -72,12 +72,10 @@
       <div style="display: flex; align-items: center; gap: 18px;">
         {% if target_user.profile_picture %}
           <a href="{{ target_user.profile_picture.url }}" target="_blank" title="View Full Profile Photo">
-            <img src="{{ target_user.profile_picture.url }}" alt="{{ target_user.full_name }}" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid var(--blue);">
+            <img src="{{ target_user.profile_picture.url }}" alt="{{ target_user.full_name }}" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid var(--blue);">
           </a>
         {% else %}
-          <div style="width: 70px; height: 70px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #64748b;">
-            <i class="fa-solid fa-user"></i>
-          </div>
+          <img src="{% static 'assets/default-avatar.svg' %}" alt="{{ target_user.full_name|default:target_user.email }}" style="width: 70px; height: 70px; border-radius: 50%; object-fit: cover; border: 3px solid var(--line);">
         {% endif %}
         <div>
           <div style="display: flex; align-items: center; gap: 10px;">
@@ -156,6 +154,33 @@
           <div>
             <label style="font-size: 12px; font-weight: 700; color: var(--text);">Curriculum</label>
             {{ profile_form.curriculum }}
+          </div>
+        </div>
+
+        <!-- Parent / Guardian Details Box -->
+        <div style="background: var(--soft); padding: 14px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; border: 1px solid var(--line);">
+          <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--blue); margin-bottom: 10px;">
+            <i class="fa-solid fa-user-shield"></i> Parent / Guardian Details
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div>
+              <label style="font-size: 12px; font-weight: 700; color: var(--text);">Guardian Name</label>
+              {{ profile_form.guardian_name }}
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; color: var(--text);">Relationship</label>
+              {{ profile_form.guardian_relationship }}
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 12px; font-weight: 700; color: var(--text);">Guardian Phone</label>
+              {{ profile_form.guardian_phone }}
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; color: var(--text);">Guardian Email</label>
+              {{ profile_form.guardian_email }}
+            </div>
           </div>
         </div>
 

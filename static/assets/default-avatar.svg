@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Default profile avatar">
+  <defs>
+    <linearGradient id="avatarBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e8eef9" />
+      <stop offset="100%" stop-color="#d5e1f5" />
+    </linearGradient>
+    <linearGradient id="avatarSilhouette" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#35508a" />
+      <stop offset="100%" stop-color="#182f68" />
+    </linearGradient>
+    <clipPath id="circleClip">
+      <circle cx="64" cy="64" r="64" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#circleClip)">
+    <rect width="128" height="128" fill="url(#avatarBg)" />
+    <circle cx="64" cy="46" r="22" fill="url(#avatarSilhouette)" />
+    <path d="M22 128c0-25 18.8-42 42-42s42 17 42 42H22z" fill="url(#avatarSilhouette)" />
+  </g>
+</svg>

@@ -38,11 +38,13 @@
     }
   </script>
   {% endif %}
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="{% static 'css/theme.css' %}">
   <!-- FontAwesome 6 CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <!-- SweetAlert2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- SweetAlert2 CDN (deferred so it never blocks page render) -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -69,7 +71,7 @@
   <!-- Header & Navigation -->
   <header class="header">
     <a class="brand" href="{% url 'home' %}">
-      <img src="{% static 'assets/rodz-logo.png' %}" alt="Rodz Tutoring">
+      <img src="{% static 'assets/rodz-logo.webp' %}" alt="Rodz Tutoring" decoding="async" fetchpriority="high">
     </a>
 
     <button class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">
@@ -135,12 +137,13 @@
         <!-- Profile Dropdown (Logout, Icon, Coins, Mode-Tailored Navigation) -->
         <div class="dropdown">
           <button class="profile-btn" aria-haspopup="true" aria-expanded="false">
-            <span class="avatar-circle">
-              {% if user.full_name %}
-                {{ user.full_name|slice:":1"|upper }}
-              {% else %}
-                {{ user.email|slice:":1"|upper }}
-              {% endif %}
+            <span class="avatar-circle" style="overflow: hidden; padding: 0;">
+              <img
+                src="{{ user.avatar_url }}"
+                alt="{{ user.full_name|default:user.email }}"
+                onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';"
+                style="width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%;"
+              >
             </span>
             <span>{{ user.full_name|default:user.email|truncatechars:18 }}</span>
             <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: var(--muted); margin-left: 2px;"></i>
@@ -314,7 +317,7 @@
   <footer>
     <div class="footer-grid">
       <div>
-        <img src="{% static 'assets/rodz-logo.png' %}" class="footer-logo" alt="Rodz Tutoring">
+        <img src="{% static 'assets/rodz-logo.webp' %}" class="footer-logo" alt="Rodz Tutoring" loading="lazy" decoding="async">
         <p>Empowering learners from Grades 7–12 with expert tutoring, structured revision notes, and exam readiness across CAPS, IEB, and Cambridge.</p>
       </div>
 

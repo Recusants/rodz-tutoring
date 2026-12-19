@@ -145,15 +145,21 @@ def dashboard_view(request):
             'my_courses': my_courses,
         })
     elif active_mode == 'admin':
+        from django.db.models import Count, Q
         from wallet.models import CoinPaymentRequest
         from content_hub.models import Course
-        total_users = CustomUser.objects.count()
-        student_count = CustomUser.objects.filter(is_student=True).count()
-        tutor_count = CustomUser.objects.filter(is_tutor=True).count()
+        user_stats = CustomUser.objects.aggregate(
+            total=Count('id'),
+            students=Count('id', filter=Q(is_student=True)),
+            tutors=Count('id', filter=Q(is_tutor=True)),
+        )
+        total_users = user_stats['total']
+        student_count = user_stats['students']
+        tutor_count = user_stats['tutors']
         pending_payments = CoinPaymentRequest.objects.filter(status='PENDING').count()
         pending_courses_count = Course.objects.filter(status='PENDING').count()
         recent_users = CustomUser.objects.order_by('-date_joined')[:6]
-        recent_payments = CoinPaymentRequest.objects.filter(status='PENDING')[:5]
+        recent_payments = CoinPaymentRequest.objects.filter(status='PENDING').select_related('student', 'bundle')[:5]
 
         context.update({
             'total_users': total_users,

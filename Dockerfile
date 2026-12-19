@@ -45,5 +45,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 ENTRYPOINT ["/app/entrypoint.sh"]
 
-# Launch with Gunicorn WSGI server
-CMD ["gunicorn", "rodz_project.wsgi:application", "--bind", "0.0.0.0:8089", "--timeout", "120"]
+# Launch with Gunicorn WSGI server (threaded workers for high concurrency)
+CMD ["gunicorn", "rodz_project.wsgi:application", "--bind", "0.0.0.0:8089", "--worker-class", "gthread", "--threads", "4", "--timeout", "120"]

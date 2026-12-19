@@ -49,13 +49,21 @@ class RegistrationForm(forms.ModelForm):
 
     class Meta:
         model = CustomUser
-        fields = ['email', 'full_name', 'phone_number', 'grade', 'curriculum', 'is_student', 'is_tutor', 'profile_picture', 'bio']
+        fields = [
+            'email', 'full_name', 'phone_number', 'grade', 'curriculum',
+            'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email',
+            'is_student', 'is_tutor', 'profile_picture', 'bio'
+        ]
         widgets = {
             'email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'student@example.com'}),
             'full_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Full Name'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'WhatsApp Phone Number (e.g. +27 74 123 4567)'}),
             'grade': forms.Select(attrs={'class': 'form-input'}),
             'curriculum': forms.Select(attrs={'class': 'form-input'}),
+            'guardian_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Parent / Guardian Full Name'}),
+            'guardian_relationship': forms.Select(attrs={'class': 'form-input'}),
+            'guardian_phone': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Guardian Phone / WhatsApp (e.g. +27 82 123 4567)'}),
+            'guardian_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'guardian@example.com'}),
             'is_student': forms.CheckboxInput(attrs={'class': 'form-checkbox', 'id': 'id_is_student'}),
             'is_tutor': forms.CheckboxInput(attrs={'class': 'form-checkbox', 'id': 'id_is_tutor'}),
         }
@@ -173,12 +181,19 @@ class UserProfileForm(forms.ModelForm):
 
     class Meta:
         model = CustomUser
-        fields = ['full_name', 'phone_number', 'grade', 'curriculum']
+        fields = [
+            'full_name', 'phone_number', 'grade', 'curriculum',
+            'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email',
+        ]
         widgets = {
             'full_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Full Name'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'WhatsApp Contact Number'}),
             'grade': forms.Select(attrs={'class': 'form-input'}),
             'curriculum': forms.Select(attrs={'class': 'form-input'}),
+            'guardian_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Parent / Guardian Full Name'}),
+            'guardian_relationship': forms.Select(attrs={'class': 'form-input'}),
+            'guardian_phone': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Guardian Phone / WhatsApp'}),
+            'guardian_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'guardian@example.com'}),
         }
 
 
@@ -299,6 +314,7 @@ class AdminUserEditForm(forms.ModelForm):
         model = CustomUser
         fields = [
             'email', 'full_name', 'phone_number', 'grade', 'curriculum',
+            'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email',
             'is_student', 'is_tutor', 'tutor_status', 'is_admin_role', 'is_staff', 'is_active',
             'profile_picture', 'bio'
         ]
@@ -308,6 +324,10 @@ class AdminUserEditForm(forms.ModelForm):
             'phone_number': forms.TextInput(attrs={'class': 'form-input'}),
             'grade': forms.Select(attrs={'class': 'form-input'}),
             'curriculum': forms.Select(attrs={'class': 'form-input'}),
+            'guardian_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Parent / Guardian Full Name'}),
+            'guardian_relationship': forms.Select(attrs={'class': 'form-input'}),
+            'guardian_phone': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Guardian Phone / WhatsApp'}),
+            'guardian_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'guardian@example.com'}),
             'tutor_status': forms.Select(attrs={'class': 'form-input'}),
             'is_student': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
             'is_tutor': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),

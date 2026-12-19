@@ -1,13 +1,43 @@
 from django.conf import settings
+from django.core.cache import cache
+from django.utils.functional import SimpleLazyObject
 from wallet.models import ContentUnlock
+
+BRAND_CACHE_KEYS = {
+    'contact': 'rodz:site_contact',
+    'about': 'rodz:site_about',
+    'system_wallet': 'rodz:system_wallet',
+}
+
+
+def invalidate_brand_cache(**kwargs):
+    cache.delete_many(list(BRAND_CACHE_KEYS.values()))
+
+
+def _get_cached_singletons():
+    from content_hub.models import ContactInfo, AboutContent
+    from wallet.models import SystemWallet
+
+    contact_info = cache.get(BRAND_CACHE_KEYS['contact'])
+    if contact_info is None:
+        contact_info = ContactInfo.get_solo()
+        cache.set(BRAND_CACHE_KEYS['contact'], contact_info, 120)
+
+    about_content = cache.get(BRAND_CACHE_KEYS['about'])
+    if about_content is None:
+        about_content = AboutContent.get_solo()
+        cache.set(BRAND_CACHE_KEYS['about'], about_content, 120)
+
+    system_wallet = cache.get(BRAND_CACHE_KEYS['system_wallet'])
+    if system_wallet is None:
+        system_wallet = SystemWallet.get_instance()
+        cache.set(BRAND_CACHE_KEYS['system_wallet'], system_wallet, 60)
+
+    return contact_info, about_content, system_wallet
 
 
 def brand_context(request):
-    from content_hub.models import ContactInfo, AboutContent
-    from wallet.models import SystemWallet
-    contact_info = ContactInfo.get_solo()
-    about_content = AboutContent.get_solo()
-    system_wallet = SystemWallet.get_instance()
+    contact_info, about_content, system_wallet = _get_cached_singletons()
 
     ctx = {
         'BRAND_NAME': 'Rodz Tutoring',
@@ -41,15 +71,14 @@ def brand_context(request):
 
     user = getattr(request, 'user', None)
     if user and user.is_authenticated:
-        # Get user's wallet
         wallet = getattr(user, 'wallet', None)
         ctx['user_coins'] = wallet.coins if wallet else 0
-        
-        # Fast set of unlocked item IDs for template badges
-        unlocked_ids = set(ContentUnlock.objects.filter(user=user).values_list('content_item_id', flat=True))
-        ctx['user_unlocked_ids'] = unlocked_ids
 
-        # Active role mode for multi-role users (Student, Tutor, Admin)
+        # Lazy query: only hits the DB on templates that actually read user_unlocked_ids
+        ctx['user_unlocked_ids'] = SimpleLazyObject(
+            lambda: set(ContentUnlock.objects.filter(user=user).values_list('content_item_id', flat=True))
+        )
+
         active_mode = user.get_active_mode(request)
         ctx['active_mode'] = active_mode
         ctx['has_multiple_roles'] = user.has_multiple_roles

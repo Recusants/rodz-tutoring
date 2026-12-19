@@ -54,6 +54,44 @@
       </div>
     </div>
 
+    <!-- Parent / Guardian Details Section -->
+    <div style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+        <label class="form-label" style="margin-bottom: 0; color: var(--blue);">
+          <i class="fa-solid fa-user-shield"></i> Parent / Guardian Details
+        </label>
+        <small style="color: var(--muted); font-size: 11px;">Recommended for learners</small>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label">Guardian Full Name</label>
+          {{ form.guardian_name }}
+          {% if form.guardian_name.errors %}<div class="form-error">{{ form.guardian_name.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label">Relationship</label>
+          {{ form.guardian_relationship }}
+          {% if form.guardian_relationship.errors %}<div class="form-error">{{ form.guardian_relationship.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label">Guardian Phone / WhatsApp</label>
+          {{ form.guardian_phone }}
+          {% if form.guardian_phone.errors %}<div class="form-error">{{ form.guardian_phone.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label">Guardian Email</label>
+          {{ form.guardian_email }}
+          {% if form.guardian_email.errors %}<div class="form-error">{{ form.guardian_email.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
     <!-- Account Roles Section (Combination of Student and Tutor) -->
     <div style="background: var(--soft); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; margin-bottom: 18px;">
       <label class="form-label" style="margin-bottom: 8px;">Select Account Roles</label>

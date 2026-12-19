@@ -93,12 +93,10 @@
             <div class="applicant-avatar">
               {% if app.profile_picture %}
                 <a href="{{ app.profile_picture.url }}" target="_blank" title="Click to view full image">
-                  <img src="{{ app.profile_picture.url }}" alt="{{ app.full_name }}" class="photo-thumbnail">
+                  <img src="{{ app.profile_picture.url }}" alt="{{ app.full_name }}" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" class="photo-thumbnail">
                 </a>
               {% else %}
-                <div class="photo-placeholder">
-                  <i class="fa-solid fa-user"></i>
-                </div>
+                <img src="{% static 'assets/default-avatar.svg' %}" alt="{{ app.full_name|default:app.email }}" class="photo-thumbnail">
               {% endif %}
             </div>
 
@@ -191,11 +189,9 @@
         {% for tutor in approved_tutors %}
           <div style="background: #ffffff; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; display: flex; gap: 14px; align-items: center;">
             {% if tutor.profile_picture %}
-              <img src="{{ tutor.profile_picture.url }}" alt="{{ tutor.full_name }}" style="width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid #16a34a;">
+              <img src="{{ tutor.profile_picture.url }}" alt="{{ tutor.full_name }}" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';" style="width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid #16a34a;">
             {% else %}
-              <div style="width: 54px; height: 54px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 20px;">
-                <i class="fa-solid fa-chalkboard-user"></i>
-              </div>
+              <img src="{% static 'assets/default-avatar.svg' %}" alt="{{ tutor.full_name|default:tutor.email }}" style="width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 2px solid #16a34a;">
             {% endif %}
 
             <div style="flex: 1; min-width: 0;">

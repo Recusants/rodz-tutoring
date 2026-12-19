@@ -59,11 +59,27 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
         ('REJECTED', 'Application Rejected'),
     ]
 
+    GUARDIAN_RELATIONSHIP_CHOICES = [
+        ('', 'Select relationship'),
+        ('Parent', 'Parent'),
+        ('Mother', 'Mother'),
+        ('Father', 'Father'),
+        ('Legal Guardian', 'Legal Guardian'),
+        ('Sponsor', 'Sponsor'),
+        ('Other', 'Other'),
+    ]
+
     email = models.EmailField(unique=True, db_index=True)
     full_name = models.CharField(max_length=200, blank=True)
     phone_number = models.CharField(max_length=30, blank=True, help_text="WhatsApp contact number")
     grade = models.CharField(max_length=20, choices=GRADE_CHOICES, default='Grade 12', blank=True)
     curriculum = models.CharField(max_length=50, choices=CURRICULUM_CHOICES, default='Caps', blank=True)
+
+    # Parent / Guardian details
+    guardian_name = models.CharField(max_length=150, blank=True, help_text="Parent or guardian full name")
+    guardian_relationship = models.CharField(max_length=50, choices=GUARDIAN_RELATIONSHIP_CHOICES, blank=True)
+    guardian_phone = models.CharField(max_length=30, blank=True, help_text="Parent or guardian phone / WhatsApp number")
+    guardian_email = models.EmailField(blank=True, help_text="Parent or guardian email address")
 
     # Roles - can be single or any combination!
     is_student = models.BooleanField(default=True, help_text="Designates whether the user has student access")
@@ -87,6 +103,16 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
+
+    @property
+    def avatar_url(self):
+        if self.profile_picture:
+            try:
+                return self.profile_picture.url
+            except Exception:
+                pass
+        from django.templatetags.static import static
+        return static('assets/default-avatar.svg')
 
     def save(self, *args, **kwargs):
         if self.curriculum:
