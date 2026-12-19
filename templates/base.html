@@ -47,8 +47,143 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body{% if is_admin_ui %} class="admin-mode-ui"{% endif %}>
 
+{% if is_admin_ui %}
+  <!-- Full-Viewport Admin App Shell -->
+  <div class="admin-app-shell" id="adminAppShell">
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+
+    <!-- Collapsible & Scrollable Admin Sidebar -->
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin Navigation">
+      <div class="admin-sidebar-header">
+        <a href="{% url 'accounts:dashboard' %}" class="admin-brand-link" title="Rodz Admin Console">
+          <img src="{% static 'assets/rodz-logo.webp' %}" alt="Rodz Tutoring" class="admin-brand-logo">
+          <div class="admin-brand-text">
+            <strong>RODZ ADMIN</strong>
+            <span><span class="admin-live-dot"></span> Console</span>
+          </div>
+        </a>
+        <button type="button" class="admin-collapse-btn" id="adminSidebarCollapseBtn" title="Collapse / expand sidebar" aria-label="Toggle sidebar">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
+      </div>
+
+      <nav class="admin-sidebar-nav">
+        <div class="admin-nav-group-label">Overview</div>
+        <a href="{% url 'accounts:dashboard' %}" class="admin-nav-item {% if request.path == '/accounts/dashboard/' %}active{% endif %}" title="Command Dashboard">
+          <i class="fa-solid fa-gauge-high"></i><span>Command Dashboard</span>
+        </a>
+
+        <div class="admin-nav-group-label">People &amp; Approvals</div>
+        <a href="{% url 'accounts:admin_user_list' %}" class="admin-nav-item {% if '/accounts/admin/users/' in request.path %}active{% endif %}" title="User Accounts">
+          <i class="fa-solid fa-users-gear"></i><span>User Accounts</span>
+        </a>
+        <a href="{% url 'accounts:admin_tutor_approvals' %}" class="admin-nav-item {% if '/tutor-approvals/' in request.path %}active{% endif %}" title="Tutor Approvals">
+          <i class="fa-solid fa-user-check"></i><span>Tutor Approvals</span>
+        </a>
+        <a href="{% url 'content_hub:admin_course_approvals' %}" class="admin-nav-item {% if '/course-approvals/' in request.path %}active{% endif %}" title="Course Approvals">
+          <i class="fa-solid fa-stamp"></i><span>Course Approvals</span>
+        </a>
+
+        <div class="admin-nav-group-label">Finance &amp; Coins</div>
+        <a href="{% url 'wallet:admin_payment_requests' %}" class="admin-nav-item {% if '/payment-requests/' in request.path %}active{% endif %}" title="Payment Requests">
+          <i class="fa-solid fa-receipt"></i><span>Payment Requests</span>
+        </a>
+        <a href="{% url 'wallet:admin_pricing' %}" class="admin-nav-item {% if '/wallet/admin/pricing/' in request.path %}active{% endif %}" title="Bundle Pricing & Rates">
+          <i class="fa-solid fa-tags"></i><span>Bundle Pricing &amp; Rates</span>
+        </a>
+        <a href="{% url 'wallet:coin_history' %}?view=all" class="admin-nav-item {% if '/wallet/history/' in request.path %}active{% endif %}" title="Coin Ledger">
+          <i class="fa-solid fa-table-list"></i><span>Global Coin Ledger</span>
+        </a>
+        <a href="{% url 'wallet:admin_credit_panel' %}" class="admin-nav-item {% if '/wallet/admin/credit/' in request.path %}active{% endif %}" title="Manual Coin Credits">
+          <i class="fa-solid fa-coins"></i><span>Manual Coin Credits</span>
+        </a>
+        <a href="{% url 'wallet:transfer_coins' %}" class="admin-nav-item {% if '/wallet/transfer/' in request.path %}active{% endif %}" title="Transfer Coins">
+          <i class="fa-solid fa-paper-plane"></i><span>Transfer Coins</span>
+        </a>
+
+        <div class="admin-nav-group-label">Platform &amp; Config</div>
+        <a href="{% url 'accounts:admin_site_content' %}" class="admin-nav-item {% if '/site-content/' in request.path %}active{% endif %}" title="Site Content CMS">
+          <i class="fa-solid fa-pen-to-square"></i><span>Site Content CMS</span>
+        </a>
+        <a href="{% url 'accounts:system_settings' %}" class="admin-nav-item {% if '/system-settings/' in request.path %}active{% endif %}" title="System Settings">
+          <i class="fa-solid fa-gear"></i><span>System Settings</span>
+        </a>
+        <a href="/admin/" target="_blank" rel="noopener" class="admin-nav-item" title="Django Admin">
+          <i class="fa-solid fa-screwdriver-wrench"></i><span>Django Admin ↗</span>
+        </a>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        {% if has_multiple_roles and 'student' in available_roles %}
+          <a href="{% url 'accounts:switch_mode' 'student' %}" class="admin-nav-item admin-switch-item" title="Switch to Student View">
+            <i class="fa-solid fa-user-graduate"></i><span>Student View</span>
+          </a>
+        {% endif %}
+        {% if has_multiple_roles and 'tutor' in available_roles %}
+          <a href="{% url 'accounts:switch_mode' 'tutor' %}" class="admin-nav-item admin-switch-item" title="Switch to Tutor View">
+            <i class="fa-solid fa-chalkboard-user"></i><span>Tutor View</span>
+          </a>
+        {% endif %}
+        <a href="{% url 'accounts:logout' %}" class="admin-nav-item admin-logout-item" title="Log Out">
+          <i class="fa-solid fa-right-from-bracket"></i><span>Log Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Right Workspace: Topbar + Scrollable View Area + Fixed Footer -->
+    <div class="admin-app-workspace">
+      <header class="admin-app-topbar">
+        <div class="admin-topbar-left">
+          <button type="button" class="admin-mobile-menu-btn" id="adminMobileMenuBtn" aria-label="Open admin menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="admin-mode-pill">
+            <span class="admin-live-dot"></span> ADMIN MODE
+          </span>
+          <a href="{% url 'home' %}" class="admin-topbar-link" target="_blank" rel="noopener" title="Open public website in new tab">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> <span>Public Site</span>
+          </a>
+        </div>
+
+        <div class="admin-topbar-right">
+          {% if has_multiple_roles %}
+            <div class="dropdown">
+              <button class="profile-btn" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 20px;" title="Switch operating mode">
+                <i class="fa-solid fa-shield-halved" style="color: #4f46e5;"></i> Admin Mode
+                <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: var(--muted); margin-left: 2px;"></i>
+              </button>
+              <div class="dropdown-menu dropdown-right" style="min-width: 190px;">
+                <div class="dropdown-section-title">Switch Mode</div>
+                {% if 'student' in available_roles %}
+                  <a href="{% url 'accounts:switch_mode' 'student' %}" class="dropdown-item">
+                    <i class="fa-solid fa-user-graduate dropdown-icon"></i> Student View
+                  </a>
+                {% endif %}
+                {% if 'tutor' in available_roles %}
+                  <a href="{% url 'accounts:switch_mode' 'tutor' %}" class="dropdown-item">
+                    <i class="fa-solid fa-chalkboard-user dropdown-icon"></i> Tutor View
+                  </a>
+                {% endif %}
+                <a href="{% url 'accounts:switch_mode' 'admin' %}" class="dropdown-item">
+                  <i class="fa-solid fa-shield-halved dropdown-icon"></i> Admin Console
+                  <i class="fa-solid fa-check" style="color: #4f46e5; font-size: 11px; margin-left: auto;"></i>
+                </a>
+              </div>
+            </div>
+          {% endif %}
+
+          <a href="{% url 'accounts:profile' %}" class="admin-user-chip" title="My Profile">
+            <img src="{{ user.avatar_url }}" alt="{{ user.full_name|default:user.email }}" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';">
+            <span>{{ user.full_name|default:user.email|truncatechars:20 }}</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Independently Scrollable Main View Area -->
+      <main class="admin-app-main">
+{% else %}
   <!-- Topbar -->
   <div class="topbar">
     <div><i class="fa-solid fa-phone"></i> {{ site_contact.phone_number }}{% if site_contact.email_address %} &nbsp;&bull;&nbsp; <i class="fa-solid fa-envelope"></i> {{ site_contact.email_address }}{% endif %}</div>
@@ -297,22 +432,38 @@
     </nav>
   </header>
 
-  <!-- Flash Messages -->
-  {% if messages %}
-    <div class="messages-container">
-      {% for message in messages %}
-        <div class="alert {{ message.tags }}">
-          <span>{{ message }}</span>
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
-
-  <!-- Main Content Block -->
   <main>
+{% endif %}
+
+    <!-- Flash Messages -->
+    {% if messages %}
+      <div class="messages-container">
+        {% for message in messages %}
+          <div class="alert {{ message.tags }}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Main Content Block -->
     {% block content %}{% endblock %}
+
   </main>
 
+{% if is_admin_ui %}
+      <!-- Compact Pinned Admin Footer -->
+      <footer class="admin-app-footer">
+        <div>&copy; 2026 Rodz Tutoring &bull; Admin Console</div>
+        <div class="admin-footer-links">
+          <a href="{% url 'accounts:system_settings' %}">System Settings</a>
+          <a href="{% url 'wallet:coin_history' %}?view=all">Global Ledger</a>
+          <a href="{% url 'content_hub:terms' %}" target="_blank" rel="noopener">Terms</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+{% else %}
   <!-- Footer -->
   <footer>
     <div class="footer-grid">
@@ -367,6 +518,7 @@
       <div>Strictly for enrolled learner access &bull; <a href="{% url 'content_hub:terms' %}" style="color: #94a3b8; text-decoration: underline;">Terms &amp; Conditions</a></div>
     </div>
   </footer>
+{% endif %}
 
   <script>
     // Global CSRF Token Helper & Automatic Token Synchronization
@@ -578,6 +730,45 @@
       }
       window.initPasswordToggles = initPasswordToggles;
       initPasswordToggles(document);
+
+      // Admin App Shell: Collapsible Sidebar (persisted) & Mobile Drawer
+      const adminShell = document.getElementById('adminAppShell');
+      const collapseBtn = document.getElementById('adminSidebarCollapseBtn');
+      const mobileBtn = document.getElementById('adminMobileMenuBtn');
+      const backdrop = document.getElementById('adminSidebarBackdrop');
+
+      if (adminShell) {
+        try {
+          if (localStorage.getItem('rodzAdminSidebarCollapsed') === '1' && window.innerWidth > 992) {
+            adminShell.classList.add('sidebar-collapsed');
+          }
+        } catch (e) {}
+
+        if (collapseBtn) {
+          collapseBtn.addEventListener('click', function () {
+            if (window.innerWidth <= 992) {
+              adminShell.classList.remove('mobile-sidebar-open');
+              return;
+            }
+            const isCollapsed = adminShell.classList.toggle('sidebar-collapsed');
+            try {
+              localStorage.setItem('rodzAdminSidebarCollapsed', isCollapsed ? '1' : '0');
+            } catch (e) {}
+          });
+        }
+
+        if (mobileBtn) {
+          mobileBtn.addEventListener('click', function () {
+            adminShell.classList.toggle('mobile-sidebar-open');
+          });
+        }
+
+        if (backdrop) {
+          backdrop.addEventListener('click', function () {
+            adminShell.classList.remove('mobile-sidebar-open');
+          });
+        }
+      }
     });
   </script>
   {% block extra_js %}{% endblock %}

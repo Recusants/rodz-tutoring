@@ -95,6 +95,392 @@ h1, h2, h3, h4 {
   z-index: 100;
   box-shadow: var(--shadow-sm);
 }
+
+/* =========================================================================
+   ADMIN APP SHELL: Collapsible Scrollable Sidebar + Scrollable Main + Footer
+   ========================================================================= */
+body.admin-mode-ui {
+  background: #f1f5f9;
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+.admin-app-shell {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #f1f5f9;
+}
+.admin-sidebar {
+  width: 246px;
+  flex-shrink: 0;
+  height: 100vh;
+  background: #0f172a;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  transition: width 0.2s ease, transform 0.22s ease;
+  z-index: 140;
+}
+.admin-sidebar-header {
+  height: 54px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  flex-shrink: 0;
+}
+.admin-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  min-width: 0;
+}
+.admin-brand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 2px;
+  flex-shrink: 0;
+}
+.admin-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.admin-brand-text strong {
+  color: #f8fafc;
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+}
+.admin-brand-text span {
+  color: #94a3b8;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.admin-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.2s ease;
+}
+.admin-collapse-btn:hover {
+  background: rgba(99, 102, 241, 0.25);
+  color: #ffffff;
+}
+.admin-sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+}
+.admin-sidebar-nav::-webkit-scrollbar {
+  width: 5px;
+}
+.admin-sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 999px;
+}
+.admin-nav-group-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #64748b;
+  padding: 10px 10px 4px;
+  white-space: nowrap;
+}
+.admin-nav-group-label:first-child {
+  padding-top: 2px;
+}
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  margin-bottom: 2px;
+  border-radius: 7px;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.admin-nav-item i {
+  width: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+.admin-nav-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.admin-nav-item:hover i {
+  color: #e0e7ff;
+}
+.admin-nav-item.active {
+  background: #4f46e5;
+  color: #ffffff;
+  font-weight: 700;
+}
+.admin-nav-item.active i {
+  color: #ffffff;
+}
+.admin-sidebar-footer {
+  padding: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  flex-shrink: 0;
+  background: rgba(2, 6, 23, 0.35);
+}
+.admin-switch-item {
+  color: #93c5fd;
+}
+.admin-switch-item i {
+  color: #60a5fa;
+}
+.admin-logout-item {
+  color: #fca5a5;
+}
+.admin-logout-item i {
+  color: #f87171;
+}
+
+/* Collapsed Desktop Rail */
+.admin-app-shell.sidebar-collapsed .admin-sidebar {
+  width: 64px;
+}
+.admin-app-shell.sidebar-collapsed .admin-brand-text,
+.admin-app-shell.sidebar-collapsed .admin-nav-group-label,
+.admin-app-shell.sidebar-collapsed .admin-nav-item span {
+  display: none;
+}
+.admin-app-shell.sidebar-collapsed .admin-sidebar-header {
+  justify-content: center;
+  padding: 0 6px;
+}
+.admin-app-shell.sidebar-collapsed .admin-brand-link {
+  display: none;
+}
+.admin-app-shell.sidebar-collapsed .admin-collapse-btn i {
+  transform: rotate(180deg);
+}
+.admin-app-shell.sidebar-collapsed .admin-nav-item {
+  justify-content: center;
+  padding: 10px 0;
+}
+
+/* Right Workspace Column */
+.admin-app-workspace {
+  flex: 1;
+  min-width: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.admin-app-topbar {
+  height: 54px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 90;
+}
+.admin-topbar-left,
+.admin-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-mobile-menu-btn {
+  display: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--blue);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+}
+.admin-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.admin-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+  display: inline-block;
+}
+.admin-topbar-link {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.admin-topbar-link:hover {
+  background: #f1f5f9;
+  color: var(--blue);
+}
+.admin-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px 3px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #f8fafc;
+}
+.admin-user-chip:hover {
+  border-color: #c7d2fe;
+  background: #eef2ff;
+}
+.admin-user-chip img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Independently Scrollable View Area */
+.admin-app-main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 22px 28px;
+  background: #f1f5f9;
+  -webkit-overflow-scrolling: touch;
+}
+.admin-app-main > .section {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Pinned Compact Admin App Footer */
+.admin-app-footer {
+  height: 36px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #64748b;
+  gap: 10px;
+}
+.admin-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.admin-footer-links a {
+  color: #475569;
+  text-decoration: none;
+  font-weight: 600;
+}
+.admin-footer-links a:hover {
+  color: #4f46e5;
+}
+.admin-sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 992px) {
+  .admin-mobile-menu-btn {
+    display: inline-flex;
+  }
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    transform: translateX(-100%);
+    width: 256px !important;
+  }
+  .admin-app-shell.mobile-sidebar-open .admin-sidebar {
+    transform: translateX(0);
+    box-shadow: 0 20px 45px rgba(15, 23, 42, 0.45);
+  }
+  .admin-app-shell.mobile-sidebar-open .admin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 130;
+  }
+  .admin-app-main {
+    padding: 12px 14px 22px;
+  }
+  .admin-app-topbar {
+    padding: 0 12px;
+  }
+  .admin-topbar-link span,
+  .admin-user-chip span {
+    display: none;
+  }
+  .admin-app-footer {
+    padding: 0 12px;
+    font-size: 10.5px;
+  }
+}
 .brand img {
   height: 56px;
   width: auto;

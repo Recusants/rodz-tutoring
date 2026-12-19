@@ -83,11 +83,20 @@ def brand_context(request):
         ctx['active_mode'] = active_mode
         ctx['has_multiple_roles'] = user.has_multiple_roles
         ctx['available_roles'] = user.available_roles
+
+        is_admin_user = bool(user.is_admin_role or user.is_staff or user.is_superuser)
+        path = getattr(request, 'path', '') or ''
+        ctx['is_admin_ui'] = is_admin_user and (
+            active_mode == 'admin'
+            or '/admin/' in path
+            or '/system-settings/' in path
+        )
     else:
         ctx['user_coins'] = 0
         ctx['user_unlocked_ids'] = set()
         ctx['active_mode'] = 'student'
         ctx['has_multiple_roles'] = False
         ctx['available_roles'] = []
+        ctx['is_admin_ui'] = False
 
     return ctx

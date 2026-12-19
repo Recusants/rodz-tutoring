@@ -5,271 +5,316 @@
 
 {% block extra_head %}
 <style>
+  .compact-pricing-page {
+    padding: 14px 0 28px;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
   .pricing-table-card {
     background: var(--white);
     border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     overflow: hidden;
     box-shadow: var(--shadow-sm);
-    margin-bottom: 28px;
+    margin-bottom: 14px;
+  }
+  .pricing-card-hdr {
+    padding: 9px 14px;
+    background: var(--soft);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pricing-card-hdr h3 {
+    font-size: 13.5px;
+    margin: 0;
+    color: var(--blue);
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
   .rate-pill {
     background: #e0f2fe;
     color: #0369a1;
     font-weight: 700;
     font-size: 11px;
-    padding: 2px 8px;
+    padding: 2px 7px;
     border-radius: 4px;
     border: 1px solid #bae6fd;
     display: inline-flex;
     align-items: center;
     gap: 4px;
   }
+  .treasury-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
   .stat-card-treasury {
     background: #fff;
     border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    padding: 16px;
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
     box-shadow: var(--shadow-sm);
+  }
+  .stat-card-treasury .lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
+  .stat-card-treasury .val {
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.25;
+    margin-top: 2px;
+  }
+  .fin-inline-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px 14px;
+  }
+  .fin-inline-grid .form-group {
+    margin-bottom: 0;
+  }
+  .fin-inline-grid label {
+    font-weight: 700;
+    font-size: 11px;
+    color: var(--blue);
+    margin-bottom: 4px;
+    display: block;
+    white-space: nowrap;
+  }
+  .fin-inline-grid .input-control {
+    padding: 7px 10px;
+    font-size: 12.5px;
+    height: 35px;
+  }
+  .compact-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 12px;
+  }
+  .compact-tbl thead tr {
+    background: #f8fafc;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .compact-tbl th {
+    padding: 8px 12px;
+    font-weight: 700;
+  }
+  .compact-tbl td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .compact-tbl tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .compact-tbl tbody tr:hover {
+    background: #f8fafc;
+  }
+  .audit-details summary {
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .audit-details summary::-webkit-details-marker {
+    display: none;
+  }
+  @media (max-width: 960px) {
+    .treasury-strip {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fin-inline-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fin-inline-grid .fin-save-cell {
+      grid-column: 1 / -1;
+    }
   }
 </style>
 {% endblock %}
 
 {% block content %}
-<section class="section" style="padding-top: 30px; max-width: 1200px; margin: 0 auto;">
+<section class="section compact-pricing-page">
 
-  <!-- Breadcrumbs -->
-  <div style="font-size: 12px; color: var(--muted); margin-bottom: 20px;">
-    <a href="{% url 'home' %}">Home</a> &rsaquo; 
-    <a href="{% url 'accounts:dashboard' %}">Admin Dashboard</a> &rsaquo; 
-    <span style="color: var(--text);">Financial Settings & Coin Bundles</span>
-  </div>
-
-  <!-- Heading -->
-  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 14px;">
+  <!-- Compact Header Bar -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
     <div>
-      <div class="eyebrow" style="color: #6d28d9; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; margin-bottom: 6px;">
-        <i class="fa-solid fa-coins"></i> MONETIZATION & TREASURY CONTROL
+      <div style="font-size: 11px; color: var(--muted); margin-bottom: 2px;">
+        <a href="{% url 'accounts:dashboard' %}">Admin Dashboard</a> &rsaquo; <span style="color: var(--text);">Financial Settings &amp; Coin Bundles</span>
       </div>
-      <h2 style="font-size: 26px; margin: 0 0 6px; color: var(--blue);">
-        PLATFORM FINANCIAL SETTINGS & COIN BUNDLES
+      <h2 style="font-size: 19px; margin: 0; color: var(--blue); display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-coins" style="color: #6d28d9;"></i> Financial Settings &amp; Coin Bundles
       </h2>
-      <p style="margin: 0; color: var(--muted); font-size: 13px;">
-        Manage central system wallet treasury, global currency symbols, peer-to-peer transfer charges, cash-out rates, and customize all coin purchase packs.
-      </p>
     </div>
 
-    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-      <a href="{% url 'wallet:buy_coins' %}" class="btn outline small" target="_blank" style="display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-eye"></i> View Public Pricing Page &rarr;
+    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+      <a href="{% url 'wallet:buy_coins' %}" class="btn outline small" target="_blank" style="padding: 5px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;">
+        <i class="fa-solid fa-eye"></i> Public Pricing
       </a>
-      <a href="{% url 'wallet:coin_history' %}?view=all" class="btn outline small" style="display: inline-flex; align-items: center; gap: 6px;">
+      <a href="{% url 'wallet:coin_history' %}?view=all" class="btn outline small" style="padding: 5px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;">
         <i class="fa-solid fa-receipt"></i> Global Ledger
       </a>
-      <a href="{% url 'content_hub:terms' %}" class="btn outline small" target="_blank" style="display: inline-flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-scale-balanced"></i> Terms & Conditions &rarr;
+      <a href="{% url 'content_hub:terms' %}" class="btn outline small" target="_blank" style="padding: 5px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px;">
+        <i class="fa-solid fa-scale-balanced"></i> Terms
       </a>
     </div>
   </div>
 
-  <!-- 1. System Wallet Treasury Stats -->
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
-    <div class="stat-card-treasury" style="border-left: 4px solid #f59e0b;">
-      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: 4px;">System Treasury Pool</div>
-      <div style="font-size: 22px; font-weight: 900; color: var(--blue); display: flex; align-items: center; gap: 8px;">
-        <i class="fa-solid fa-coins" style="color: #f59e0b;"></i> {{ system_wallet.coins }}
-      </div>
-      <small style="font-size: 10px; color: var(--muted);">Available reserve pool</small>
+  <!-- 1. Compact 5-Column Treasury KPI Strip -->
+  <div class="treasury-strip">
+    <div class="stat-card-treasury" style="border-left: 3px solid #f59e0b;">
+      <div class="lbl">Treasury Pool</div>
+      <div class="val" style="color: var(--blue);"><i class="fa-solid fa-coins" style="color: #f59e0b; font-size: 14px;"></i> {{ system_wallet.coins }}</div>
     </div>
-
-    <div class="stat-card-treasury" style="border-left: 4px solid #16a34a;">
-      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: 4px;">Total Distributed</div>
-      <div style="font-size: 22px; font-weight: 900; color: #16a34a;">
-        {{ system_wallet.total_coins_distributed }}
-      </div>
-      <small style="font-size: 10px; color: var(--muted);">Coins sold to students</small>
+    <div class="stat-card-treasury" style="border-left: 3px solid #16a34a;">
+      <div class="lbl">Distributed</div>
+      <div class="val" style="color: #16a34a;">{{ system_wallet.total_coins_distributed }}</div>
     </div>
-
-    <div class="stat-card-treasury" style="border-left: 4px solid #0284c7;">
-      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: 4px;">Transfer Fees Collected</div>
-      <div style="font-size: 22px; font-weight: 900; color: #0284c7;">
-        {{ system_wallet.total_fees_collected }}
-      </div>
-      <small style="font-size: 10px; color: var(--muted);">Routed to treasury</small>
+    <div class="stat-card-treasury" style="border-left: 3px solid #0284c7;">
+      <div class="lbl">Transfer Fees</div>
+      <div class="val" style="color: #0284c7;">{{ system_wallet.total_fees_collected }}</div>
     </div>
-
-    <div class="stat-card-treasury" style="border-left: 4px solid #8b5cf6;">
-      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: 4px;">Creator Earnings</div>
-      <div style="font-size: 22px; font-weight: 900; color: #8b5cf6;">
-        {{ system_wallet.total_creator_earnings_processed }}
-      </div>
-      <small style="font-size: 10px; color: var(--muted);">Direct tutor revenue</small>
+    <div class="stat-card-treasury" style="border-left: 3px solid #8b5cf6;">
+      <div class="lbl">Creator Earnings</div>
+      <div class="val" style="color: #8b5cf6;">{{ system_wallet.total_creator_earnings_processed }}</div>
     </div>
-
-    <div class="stat-card-treasury" style="border-left: 4px solid #dc2626;">
-      <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--muted); margin-bottom: 4px;">Total Redeemed</div>
-      <div style="font-size: 22px; font-weight: 900; color: #dc2626;">
-        {{ system_wallet.total_coins_redeemed }}
-      </div>
-      <small style="font-size: 10px; color: var(--muted);">Cashed out / sold back</small>
+    <div class="stat-card-treasury" style="border-left: 3px solid #dc2626;">
+      <div class="lbl">Redeemed</div>
+      <div class="val" style="color: #dc2626;">{{ system_wallet.total_coins_redeemed }}</div>
     </div>
   </div>
 
-  <!-- 2. Global Platform Financial Settings Editor -->
+  <!-- 2. Inline Global Financial Settings Bar -->
   <div class="pricing-table-card">
-    <div style="padding: 16px 20px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-      <div>
-        <h3 style="font-size: 16px; margin: 0 0 2px; color: var(--blue); display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-sliders" style="color: #2563eb;"></i> Global Financial & Currency Settings
-        </h3>
-        <p style="font-size: 12px; color: var(--muted); margin: 0;">Configure dynamic currency symbol, transfer charge, and cash-out rate across the entire website.</p>
-      </div>
+    <div class="pricing-card-hdr">
+      <h3><i class="fa-solid fa-sliders" style="color: #2563eb;"></i> Global Currency &amp; Rate Settings</h3>
+      <span style="font-size: 11px; color: var(--muted);">Applies across pricing, transfers &amp; cash-outs</span>
     </div>
 
-    <form id="financialSettingsForm" method="POST" action="{% url 'wallet:admin_pricing' %}" style="padding: 22px;">
+    <form id="financialSettingsForm" method="POST" action="{% url 'wallet:admin_pricing' %}" class="fin-inline-grid">
       {% csrf_token %}
       <input type="hidden" name="action" value="save_financial_settings">
       <input type="hidden" name="is_ajax" value="1">
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; margin-bottom: 20px;">
-        <!-- Currency Code -->
-        <div class="form-group">
-          <label style="font-weight: 700; font-size: 12px; color: var(--blue); margin-bottom: 6px; display: block;">
-            Currency Code (ISO) <span style="color: #dc2626;">*</span>
-          </label>
-          <input type="text" name="currency_code" id="fCurrencyCode" required maxlength="10" class="input-control" value="{{ system_wallet.currency_code }}" placeholder="e.g. ZAR, USD, EUR">
-          <small style="color: var(--muted); font-size: 10px; margin-top: 3px; display: block;">Official currency acronym.</small>
-        </div>
-
-        <!-- Currency Symbol -->
-        <div class="form-group">
-          <label style="font-weight: 700; font-size: 12px; color: var(--blue); margin-bottom: 6px; display: block;">
-            Currency Symbol <span style="color: #dc2626;">*</span>
-          </label>
-          <input type="text" name="currency_symbol" id="fCurrencySymbol" required maxlength="10" class="input-control" value="{{ system_wallet.currency_symbol }}" placeholder="e.g. R, $, €, £">
-          <small style="color: var(--muted); font-size: 10px; margin-top: 3px; display: block;">Symbol rendered across all pricing pages.</small>
-        </div>
-
-        <!-- Transfer Fee -->
-        <div class="form-group">
-          <label style="font-weight: 700; font-size: 12px; color: var(--blue); margin-bottom: 6px; display: block;">
-            Transfer Charge (Coins) <span style="color: #dc2626;">*</span>
-          </label>
-          <input type="number" name="transfer_fee_coins" id="fTransferFee" required min="0" class="input-control" value="{{ system_wallet.transfer_fee_coins }}" placeholder="2">
-          <small style="color: var(--muted); font-size: 10px; margin-top: 3px; display: block;">Fixed coin charge routed to System Wallet.</small>
-        </div>
-
-        <!-- Cashout Rate Per Coin -->
-        <div class="form-group">
-          <label style="font-weight: 700; font-size: 12px; color: var(--blue); margin-bottom: 6px; display: block;">
-            Cash-out Payout Rate / Coin <span style="color: #dc2626;">*</span>
-          </label>
-          <input type="number" step="0.01" min="0.01" name="cashout_rate_per_coin" id="fCashoutRate" required class="input-control" value="{{ system_wallet.cashout_rate_per_coin }}" placeholder="0.80">
-          <small style="color: var(--muted); font-size: 10px; margin-top: 3px; display: block;">Fiat amount paid out per coin sold back.</small>
-        </div>
-
-        <!-- Min Cashout Coins -->
-        <div class="form-group">
-          <label style="font-weight: 700; font-size: 12px; color: var(--blue); margin-bottom: 6px; display: block;">
-            Minimum Cash-out Coins <span style="color: #dc2626;">*</span>
-          </label>
-          <input type="number" min="1" name="min_cashout_coins" id="fMinCashout" required class="input-control" value="{{ system_wallet.min_cashout_coins }}" placeholder="50">
-          <small style="color: var(--muted); font-size: 10px; margin-top: 3px; display: block;">Minimum threshold to request payout.</small>
-        </div>
+      <div class="form-group">
+        <label>Currency Code *</label>
+        <input type="text" name="currency_code" id="fCurrencyCode" required maxlength="10" class="input-control" value="{{ system_wallet.currency_code }}" placeholder="ZAR">
       </div>
 
-      <div style="display: flex; justify-content: flex-end;">
-        <button type="submit" id="btnSaveFinancialSettings" class="btn primary small" style="padding: 10px 24px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-floppy-disk"></i> SAVE FINANCIAL & CURRENCY SETTINGS
+      <div class="form-group">
+        <label>Symbol *</label>
+        <input type="text" name="currency_symbol" id="fCurrencySymbol" required maxlength="10" class="input-control" value="{{ system_wallet.currency_symbol }}" placeholder="R">
+      </div>
+
+      <div class="form-group">
+        <label>Transfer Fee (Coins) *</label>
+        <input type="number" name="transfer_fee_coins" id="fTransferFee" required min="0" class="input-control" value="{{ system_wallet.transfer_fee_coins }}" placeholder="2">
+      </div>
+
+      <div class="form-group">
+        <label>Cash-out / Coin *</label>
+        <input type="number" step="0.01" min="0.01" name="cashout_rate_per_coin" id="fCashoutRate" required class="input-control" value="{{ system_wallet.cashout_rate_per_coin }}" placeholder="0.80">
+      </div>
+
+      <div class="form-group">
+        <label>Min Cash-out *</label>
+        <input type="number" min="1" name="min_cashout_coins" id="fMinCashout" required class="input-control" value="{{ system_wallet.min_cashout_coins }}" placeholder="50">
+      </div>
+
+      <div class="fin-save-cell">
+        <button type="submit" id="btnSaveFinancialSettings" class="btn primary small" style="height: 35px; padding: 0 16px; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+          <i class="fa-solid fa-floppy-disk"></i> Save
         </button>
       </div>
     </form>
   </div>
 
-  <!-- 3. Active Coin Bundles & Full Pack Management -->
+  <!-- 3. Compact Coin Purchase Bundles Table -->
   <div class="pricing-table-card">
-    <div style="padding: 16px 20px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-      <div>
-        <h3 style="font-size: 16px; margin: 0 0 2px; color: var(--blue); display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-tags" style="color: var(--gold);"></i> Coin Purchase Bundles
-        </h3>
-        <p style="font-size: 12px; color: var(--muted); margin: 0;">Adjust all attributes: name, coins, price in {{ currency_symbol }}, badges, order, and active status.</p>
-      </div>
-      
-      <button type="button" class="btn primary small" onclick="openCreateBundleModal()" style="font-weight: 800; display: inline-flex; align-items: center; gap: 6px; background: #16a34a;">
-        <i class="fa-solid fa-plus-circle"></i> + Add New Coin Bundle
+    <div class="pricing-card-hdr">
+      <h3><i class="fa-solid fa-tags" style="color: var(--gold);"></i> Coin Purchase Bundles ({{ bundles|length }})</h3>
+      <button type="button" class="btn primary small" onclick="openCreateBundleModal()" style="padding: 5px 12px; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; background: #16a34a;">
+        <i class="fa-solid fa-plus"></i> Add Bundle
       </button>
     </div>
 
     <div style="overflow-x: auto;">
-      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+      <table class="compact-tbl">
         <thead>
-          <tr style="background: #f8fafc; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase;">
-            <th style="padding: 12px 18px; width: 60px;">Order</th>
-            <th style="padding: 12px 18px;">Bundle Name</th>
-            <th style="padding: 12px 18px;">Coins</th>
-            <th style="padding: 12px 18px;">Price ({{ currency_code }})</th>
-            <th style="padding: 12px 18px;">Effective Rate / Coin</th>
-            <th style="padding: 12px 18px;">Badge</th>
-            <th style="padding: 12px 18px;">Status</th>
-            <th style="padding: 12px 18px; text-align: right;">Actions</th>
+          <tr>
+            <th style="width: 52px;">#</th>
+            <th>Bundle</th>
+            <th>Coins</th>
+            <th>Price ({{ currency_code }})</th>
+            <th>Rate / Coin</th>
+            <th>Badge</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
           </tr>
         </thead>
         <tbody>
           {% for b in bundles %}
-            <tr style="border-bottom: 1px solid var(--line);">
-              <td style="padding: 14px 18px; color: var(--muted); font-weight: 700;">
-                #{{ b.order }}
-              </td>
-              <td style="padding: 14px 18px; font-weight: 700; color: var(--blue);">
-                {{ b.name }}
+            <tr>
+              <td style="color: var(--muted); font-weight: 700;">{{ b.order }}</td>
+              <td>
+                <span style="font-weight: 700; color: var(--blue);">{{ b.name }}</span>
                 {% if b.description %}
-                  <div style="font-size: 11px; color: var(--muted); font-weight: normal; margin-top: 2px;">{{ b.description|truncatechars:45 }}</div>
+                  <span style="font-size: 11px; color: var(--muted); margin-left: 6px;">— {{ b.description|truncatechars:42 }}</span>
                 {% endif %}
               </td>
-              <td style="padding: 14px 18px;">
-                <span style="font-weight: 800; color: var(--blue);">
-                  <i class="fa-solid fa-coins" style="color: var(--gold);"></i> {{ b.coins }}
-                </span>
+              <td style="font-weight: 800; color: var(--blue); white-space: nowrap;">
+                <i class="fa-solid fa-coins" style="color: var(--gold);"></i> {{ b.coins }}
               </td>
-              <td style="padding: 14px 18px; font-weight: 900; font-size: 15px; color: #16a34a;">
+              <td style="font-weight: 900; font-size: 13.5px; color: #16a34a; white-space: nowrap;">
                 {{ currency_symbol }}{{ b.price_zar }}
               </td>
-              <td style="padding: 14px 18px;">
-                <span class="rate-pill">
-                  {{ currency_symbol }}{{ b.rate_per_coin }}/coin
-                </span>
+              <td style="white-space: nowrap;">
+                <span class="rate-pill">{{ currency_symbol }}{{ b.rate_per_coin }}</span>
               </td>
-              <td style="padding: 14px 18px;">
+              <td>
                 {% if b.badge %}
-                  <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 10px; font-weight: 800;">
-                    {{ b.badge }}
-                  </span>
+                  <span class="badge" style="background: #fef3c7; color: #b45309; font-size: 10px; font-weight: 800; padding: 2px 6px;">{{ b.badge }}</span>
                 {% else %}
-                  <span style="color: var(--muted); font-size: 11px;">Standard</span>
+                  <span style="color: var(--muted); font-size: 11px;">—</span>
                 {% endif %}
               </td>
-              <td style="padding: 14px 18px;">
+              <td style="white-space: nowrap;">
                 {% if b.is_active %}
                   <span style="color: #15803d; font-weight: 700; font-size: 11px;"><i class="fa-solid fa-circle-check"></i> Active</span>
                 {% else %}
                   <span style="color: #991b1b; font-weight: 700; font-size: 11px;"><i class="fa-solid fa-circle-xmark"></i> Inactive</span>
                 {% endif %}
               </td>
-              <td style="padding: 14px 18px; text-align: right; white-space: nowrap;">
-                <button 
-                  type="button" 
-                  class="btn outline small" 
-                  style="font-size: 11px; padding: 5px 10px; margin-right: 4px;"
+              <td style="text-align: right; white-space: nowrap;">
+                <button
+                  type="button"
+                  class="btn outline small"
+                  style="font-size: 11px; padding: 3px 8px; margin-right: 3px;"
                   onclick="openEditBundleModal('{{ b.id }}', '{{ b.name|escapejs }}', '{{ b.coins }}', '{{ b.price_zar }}', '{{ b.badge|default:""|escapejs }}', '{{ b.description|default:""|escapejs }}', '{{ b.order }}', {{ b.is_active|yesno:'true,false' }})"
                 >
                   <i class="fa-solid fa-pen-to-square"></i> Edit
                 </button>
-                <button 
-                  type="button" 
-                  class="btn outline small" 
-                  style="font-size: 11px; padding: 5px 10px; color: #dc2626; border-color: #fca5a5;"
+                <button
+                  type="button"
+                  class="btn outline small"
+                  style="font-size: 11px; padding: 3px 8px; color: #dc2626; border-color: #fca5a5;"
                   onclick="deleteBundle('{{ b.id }}', '{{ b.name|escapejs }}')"
+                  title="Delete bundle"
                 >
                   <i class="fa-solid fa-trash-can"></i>
                 </button>
@@ -277,7 +322,7 @@
             </tr>
           {% empty %}
             <tr>
-              <td colspan="8" style="padding: 24px; text-align: center; color: var(--muted);">No coin bundles configured yet. Click "+ Add New Coin Bundle" above.</td>
+              <td colspan="8" style="padding: 18px; text-align: center; color: var(--muted);">No coin bundles configured yet. Click "Add Bundle" above.</td>
             </tr>
           {% endfor %}
         </tbody>
@@ -285,78 +330,54 @@
     </div>
   </div>
 
-  <!-- 4. Price Change Audit Log -->
-  <div class="pricing-table-card">
-    <div style="padding: 16px 20px; background: var(--soft); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;">
-      <div>
-        <h3 style="font-size: 16px; margin: 0 0 2px; color: var(--blue); display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-clock-rotate-left" style="color: #6d28d9;"></i> Coin Price Change Audit Log
-        </h3>
-        <p style="font-size: 12px; color: var(--muted); margin: 0;">Full historical ledger tracking every price update, old vs new rate, and the admin who authorized it.</p>
-      </div>
-      <span style="font-size: 11px; font-weight: 800; background: #ede9fe; color: #6d28d9; padding: 3px 8px; border-radius: 12px;">
-        {{ price_logs|length }} Recorded Changes
+  <!-- 4. Collapsible Compact Price Change Audit Log -->
+  <details class="pricing-table-card audit-details">
+    <summary class="pricing-card-hdr">
+      <h3><i class="fa-solid fa-clock-rotate-left" style="color: #6d28d9;"></i> Price Change Audit Log</h3>
+      <span style="font-size: 11px; font-weight: 800; background: #ede9fe; color: #6d28d9; padding: 2px 8px; border-radius: 12px;">
+        {{ price_logs|length }} Recorded &bull; Click to expand
       </span>
-    </div>
+    </summary>
 
-    <div style="overflow-x: auto;">
-      <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+    <div style="overflow-x: auto; max-height: 280px; overflow-y: auto;">
+      <table class="compact-tbl">
         <thead>
-          <tr style="background: #f8fafc; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase;">
-            <th style="padding: 12px 18px;">Timestamp</th>
-            <th style="padding: 12px 18px;">Bundle</th>
-            <th style="padding: 12px 18px;">Coins</th>
-            <th style="padding: 12px 18px;">Old Price & Rate</th>
-            <th style="padding: 12px 18px;">New Price & Rate</th>
-            <th style="padding: 12px 18px;">Authorized Admin</th>
-            <th style="padding: 12px 18px;">Change Reason / Memo</th>
+          <tr>
+            <th>Date</th>
+            <th>Bundle</th>
+            <th>Coins</th>
+            <th>Old</th>
+            <th>New</th>
+            <th>Admin</th>
+            <th>Reason</th>
           </tr>
         </thead>
         <tbody>
           {% for log in price_logs %}
-            <tr style="border-bottom: 1px solid var(--line);">
-              <td style="padding: 14px 18px; white-space: nowrap;">
-                <div style="font-weight: 700; color: var(--text);">{{ log.created_at|date:"d M Y" }}</div>
-                <div style="font-size: 11px; color: var(--muted);">{{ log.created_at|time:"H:i" }}</div>
-              </td>
-              <td style="padding: 14px 18px; font-weight: 700; color: var(--blue);">
-                {{ log.bundle_name }}
-              </td>
-              <td style="padding: 14px 18px; font-weight: 700;">
-                {{ log.coins }} Coins
-              </td>
-              <td style="padding: 14px 18px; white-space: nowrap;">
-                <div style="color: #991b1b; font-weight: 800; text-decoration: line-through;">{{ currency_symbol }}{{ log.old_price_zar }}</div>
-                <div style="font-size: 10px; color: var(--muted);">{{ currency_symbol }}{{ log.old_rate_per_coin }}/coin</div>
-              </td>
-              <td style="padding: 14px 18px; white-space: nowrap;">
-                <div style="color: #15803d; font-weight: 900;">{{ currency_symbol }}{{ log.new_price_zar }}</div>
-                <div style="font-size: 10px; color: #0284c7; font-weight: 700;">{{ currency_symbol }}{{ log.new_rate_per_coin }}/coin</div>
-              </td>
-              <td style="padding: 14px 18px; white-space: nowrap;">
+            <tr>
+              <td style="white-space: nowrap; color: var(--muted);">{{ log.created_at|date:"d M Y H:i" }}</td>
+              <td style="font-weight: 700; color: var(--blue);">{{ log.bundle_name }}</td>
+              <td style="font-weight: 700;">{{ log.coins }}</td>
+              <td style="white-space: nowrap; color: #991b1b; text-decoration: line-through;">{{ currency_symbol }}{{ log.old_price_zar }}</td>
+              <td style="white-space: nowrap; color: #15803d; font-weight: 800;">{{ currency_symbol }}{{ log.new_price_zar }}</td>
+              <td style="white-space: nowrap;">
                 {% if log.changed_by %}
-                  <span style="font-size: 12px; font-weight: 600; color: var(--blue);" title="{{ log.changed_by.email }}">
-                    <i class="fa-solid fa-user-shield" style="color: #6366f1;"></i> {{ log.changed_by.full_name|default:log.changed_by.email }}
-                  </span>
+                  <span style="font-weight: 600; color: var(--blue);" title="{{ log.changed_by.email }}">{{ log.changed_by.full_name|default:log.changed_by.email }}</span>
                 {% else %}
-                  <span style="color: var(--muted); font-size: 12px;">System</span>
+                  <span style="color: var(--muted);">System</span>
                 {% endif %}
               </td>
-              <td style="padding: 14px 18px; color: var(--text); font-size: 12px;">
-                {{ log.change_reason|default:"Price adjusted by admin" }}
-              </td>
+              <td style="color: var(--muted);">{{ log.change_reason|default:"Price adjusted" }}</td>
             </tr>
           {% empty %}
             <tr>
-              <td colspan="7" style="padding: 24px; text-align: center; color: var(--muted);">
-                <i class="fa-solid fa-info-circle" style="margin-right: 6px;"></i> No price adjustments recorded yet. When you adjust bundle prices above, the full change history will be captured here.
-              </td>
+              <td colspan="7" style="padding: 16px; text-align: center; color: var(--muted);">No price adjustments recorded yet.</td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-  </div>
+  </details>
 
 </section>
 
