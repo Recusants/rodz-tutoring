@@ -215,6 +215,23 @@ jobs:
               if ! grep -q "^SENTRY_PROFILES_RATE=" .env.prod; then
                 echo "SENTRY_PROFILES_RATE=0.05" >> .env.prod
               fi
+
+              if ! grep -q "^POSTGRES_DB=" .env.prod; then
+                echo "POSTGRES_DB=rodz_tutoring" >> .env.prod
+              fi
+              if ! grep -q "^POSTGRES_USER=" .env.prod; then
+                echo "POSTGRES_USER=rodz" >> .env.prod
+              fi
+              if ! grep -q "^POSTGRES_PASSWORD=" .env.prod; then
+                PG_PASS=$(openssl rand -hex 24)
+                echo "POSTGRES_PASSWORD=$PG_PASS" >> .env.prod
+              fi
+              if ! grep -q "^POSTGRES_HOST=" .env.prod; then
+                echo "POSTGRES_HOST=db" >> .env.prod
+              fi
+              if ! grep -q "^POSTGRES_PORT=" .env.prod; then
+                echo "POSTGRES_PORT=5432" >> .env.prod
+              fi
             fi
 
             export DOCKER_REGISTRY="$DOCKER_USER"
@@ -225,13 +242,13 @@ jobs:
               echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
             fi
 
-            echo "[2/4] Pulling latest production container image ($DOCKER_REGISTRY/rodz-tutoring:latest)..."
-            DOCKER_REGISTRY="$DOCKER_USER" docker compose pull web
+            echo "[2/4] Pulling latest production images (db + $DOCKER_REGISTRY/rodz-tutoring:latest)..."
+            DOCKER_REGISTRY="$DOCKER_USER" docker compose pull db web
 
-            echo "[3/4] Recreating and updating application container..."
-            # Remove any existing container with the fixed name cleanly before recreating
+            echo "[3/4] Starting PostgreSQL and recreating application container..."
+            DOCKER_REGISTRY="$DOCKER_USER" docker compose up -d db
+            # Remove any existing app container with the fixed name cleanly before recreating
             docker ps -a --filter "name=^/rodz_production_app$" -q | xargs -r docker rm -f 2>/dev/null || true
-            DOCKER_REGISTRY="$DOCKER_USER" docker compose down --remove-orphans 2>/dev/null || true
             DOCKER_REGISTRY="$DOCKER_USER" docker compose up -d --force-recreate --remove-orphans web
 
             echo "[4/4] Pruning obsolete dangling images..."

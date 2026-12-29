@@ -76,8 +76,14 @@ INFO_EMAIL=info@rodztutoring.co.za
 DOCKER_REGISTRY=yourdockerhubusername
 TAG=latest
 
-# Persistent SQLite path in mounted volume
-SQLITE_PATH=/app/data/db.sqlite3
+# PostgreSQL Database (bundled Docker container by default; or set DATABASE_URL for RDS/external)
+POSTGRES_DB=rodz_tutoring
+POSTGRES_USER=rodz
+POSTGRES_PASSWORD=change-me-to-a-strong-postgres-password
+POSTGRES_HOST=db
+POSTGRES_PORT=5432
+# DATABASE_URL=postgresql://user:password@host:5432/dbname
+DB_SSL_REQUIRE=False
 GUNICORN_WORKERS=0
 
 # Sentry Error Monitoring (Optional - strictly runs only in production when DEBUG=False)
@@ -106,8 +112,8 @@ echo "============================================================"
 # Ensure TAG=latest
 sed -i 's/^TAG=.*/TAG=latest/' .env.prod 2>/dev/null || true
 
-docker compose -f docker-compose.yml pull web
-docker compose -f docker-compose.yml up -d --remove-orphans web
+docker compose -f docker-compose.yml pull db web
+docker compose -f docker-compose.yml up -d --remove-orphans
 docker image prune -f
 
 echo "============================================================"

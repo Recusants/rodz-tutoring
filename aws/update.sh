@@ -15,8 +15,8 @@ sed -i 's/^TAG=.*/TAG=latest/' .env.prod 2>/dev/null || true
 COMPOSE_FILE="docker-compose.prod.yml"
 [ -f "docker-compose.yml" ] && COMPOSE_FILE="docker-compose.yml"
 
-docker compose -f "$COMPOSE_FILE" pull web
-docker compose -f "$COMPOSE_FILE" up -d --remove-orphans web
+docker compose -f "$COMPOSE_FILE" pull db web
+docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 docker image prune -f
 
 echo "============================================================"

@@ -120,24 +120,60 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'rodz_project.wsgi.application'
 
-DB_DIR = config('DB_DIR', default=None)
-if DB_DIR:
-    DB_PATH = Path(DB_DIR) / 'db.sqlite3'
-else:
-    DB_PATH = Path(config('SQLITE_PATH', default=str(BASE_DIR / 'db.sqlite3')))
+DATABASE_URL = config('DATABASE_URL', default='').strip()
+POSTGRES_DB = config('POSTGRES_DB', default='').strip()
+DB_CONN_MAX_AGE = config('DB_CONN_MAX_AGE', default=60, cast=int)
+DB_SSL_REQUIRE = config('DB_SSL_REQUIRE', default=False, cast=bool)
 
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+if DATABASE_URL:
+    import dj_database_url
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': DB_PATH,
-        'CONN_MAX_AGE': 60,
-        'OPTIONS': {
-            'timeout': 20,
-        },
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=DB_CONN_MAX_AGE,
+            conn_health_checks=True,
+            ssl_require=DB_SSL_REQUIRE,
+        )
     }
-}
+    DATABASES['default'].setdefault('OPTIONS', {})
+    DATABASES['default']['OPTIONS'].setdefault('connect_timeout', 10)
+elif POSTGRES_DB:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': POSTGRES_DB,
+            'USER': config('POSTGRES_USER', default='rodz'),
+            'PASSWORD': config('POSTGRES_PASSWORD', default=''),
+            'HOST': config('POSTGRES_HOST', default='db'),
+            'PORT': config('POSTGRES_PORT', default='5432'),
+            'CONN_MAX_AGE': DB_CONN_MAX_AGE,
+            'CONN_HEALTH_CHECKS': True,
+            'OPTIONS': {
+                'connect_timeout': 10,
+                **({'sslmode': 'require'} if DB_SSL_REQUIRE else {}),
+            },
+        }
+    }
+else:
+    DB_DIR = config('DB_DIR', default=None)
+    if DB_DIR:
+        DB_PATH = Path(DB_DIR) / 'db.sqlite3'
+    else:
+        DB_PATH = Path(config('SQLITE_PATH', default=str(BASE_DIR / 'db.sqlite3')))
+
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': DB_PATH,
+            'CONN_MAX_AGE': DB_CONN_MAX_AGE,
+            'OPTIONS': {
+                'timeout': 20,
+            },
+        }
+    }
 
 CACHES = {
     'default': {

@@ -1,14 +1,46 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: rodz_production_db
+    restart: always
+    env_file:
+      - .env.prod
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-rodz_tutoring}
+      - POSTGRES_USER=${POSTGRES_USER:-rodz}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-change-me-strong-postgres-password}
+    volumes:
+      - rodz_prod_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-rodz} -d $${POSTGRES_DB:-rodz_tutoring}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+
   web:
     image: ${DOCKER_REGISTRY:-yourdockerhubusername}/rodz-tutoring:${TAG:-latest}
     container_name: rodz_production_app
     restart: always
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "${HOST_PORT:-80}:8089"
     env_file:
       - .env.prod
     environment:
-      - SQLITE_PATH=/app/data/db.sqlite3
+      - POSTGRES_DB=${POSTGRES_DB:-rodz_tutoring}
+      - POSTGRES_USER=${POSTGRES_USER:-rodz}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-change-me-strong-postgres-password}
+      - POSTGRES_HOST=${POSTGRES_HOST:-db}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
       - PYTHONUNBUFFERED=1
       - GUNICORN_WORKERS=${GUNICORN_WORKERS:-0}
       - AUTO_SEED=${AUTO_SEED:-True}
@@ -30,6 +62,7 @@ services:
           memory: 256M
 
 volumes:
+  rodz_prod_postgres_data:
   rodz_prod_media:
   rodz_prod_data:
   rodz_prod_logs:

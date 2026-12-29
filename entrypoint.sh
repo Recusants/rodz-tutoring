@@ -26,6 +26,30 @@ else
     echo "[OK] Same image as last boot — fast startup."
 fi
 
+echo "Waiting for database to be ready..."
+python - <<'PY'
+import os, sys, time
+import django
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "rodz_project.settings")
+django.setup()
+
+from django.db import connections
+from django.db.utils import OperationalError
+
+for attempt in range(1, 31):
+    try:
+        connections["default"].ensure_connection()
+        print(f"[OK] Database ready ({connections['default'].vendor})!")
+        sys.exit(0)
+    except OperationalError as exc:
+        print(f"[WAIT] Database not ready (attempt {attempt}/30): {exc}")
+        time.sleep(2)
+
+print("[ERROR] Database did not become ready in time.")
+sys.exit(1)
+PY
+
 echo "Running database migrations..."
 python manage.py migrate --noinput
 echo "[OK] Database migrations up to date!"
