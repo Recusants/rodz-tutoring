@@ -60,7 +60,19 @@ class CourseAdmin(admin.ModelAdmin):
     reject_courses.short_description = "Reject selected course bundles and refund coins"
 
 
-from .models import AboutContent, ContactInfo, HowToGuide, HowToStep
+from .models import AboutContent, ContactInfo, HowToGuide, HowToStep, Testimonial
+
+
+@admin.register(Testimonial)
+class TestimonialAdmin(admin.ModelAdmin):
+    list_display = ('short_quote', 'author_name', 'author_role', 'is_visible', 'order', 'updated_at')
+    list_editable = ('is_visible', 'order')
+    list_filter = ('is_visible',)
+    search_fields = ('quote', 'author_name', 'author_role')
+
+    def short_quote(self, obj):
+        return (obj.quote[:70] + '...') if len(obj.quote) > 70 else obj.quote
+    short_quote.short_description = 'Quote'
 
 
 @admin.register(AboutContent)

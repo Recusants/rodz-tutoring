@@ -103,16 +103,10 @@
         {% endif %}
 
         {% if is_admin %}
-          <a href="{% url 'wallet:transfer_coins' %}" class="admin-mini-btn primary">
-            <i class="fa-solid fa-paper-plane"></i> Transfer
-          </a>
           <a href="{% url 'wallet:admin_credit_panel' %}" class="admin-mini-btn success">
             <i class="fa-solid fa-plus"></i> Credit
           </a>
         {% else %}
-          <a href="{% url 'wallet:transfer_coins' %}" class="admin-mini-btn primary">
-            <i class="fa-solid fa-paper-plane"></i> Transfer
-          </a>
           <a href="{% url 'wallet:buy_coins' %}" class="admin-mini-btn success">
             <i class="fa-solid fa-coins"></i> Buy Coins
           </a>
@@ -225,7 +219,6 @@
               <option value="ALL" {% if type_filter == 'ALL' %}selected{% endif %}>All Types</option>
               <option value="CREDIT" {% if type_filter == 'CREDIT' %}selected{% endif %}>Credits (+)</option>
               <option value="DEBIT" {% if type_filter == 'DEBIT' %}selected{% endif %}>Debits (-)</option>
-              <option value="TRANSFER" {% if type_filter == 'TRANSFER' %}selected{% endif %}>Peer Transfers</option>
               <option value="CONTENT_UNLOCK" {% if type_filter == 'CONTENT_UNLOCK' %}selected{% endif %}>Single Unlocks</option>
               <option value="COURSE_UNLOCK" {% if type_filter == 'COURSE_UNLOCK' %}selected{% endif %}>Course Bundles</option>
               <option value="ADMIN_CREDIT" {% if type_filter == 'ADMIN_CREDIT' %}selected{% endif %}>Admin Credits</option>

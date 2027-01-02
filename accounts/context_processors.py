@@ -49,7 +49,6 @@ def brand_context(request):
         'system_wallet': system_wallet,
         'currency_code': system_wallet.currency_code,
         'currency_symbol': system_wallet.currency_symbol,
-        'transfer_fee_coins': system_wallet.transfer_fee_coins,
         'cashout_rate_per_coin': system_wallet.cashout_rate_per_coin,
         'SENTRY_BROWSER_DSN': '' if settings.DEBUG else getattr(settings, 'SENTRY_BROWSER_DSN', ''),
         'SENTRY_ENVIRONMENT': getattr(settings, 'SENTRY_ENVIRONMENT', 'production'),

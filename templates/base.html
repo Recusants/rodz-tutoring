@@ -8,6 +8,9 @@
   {% if SENTRY_TRACE_META %}<meta name="sentry-trace" content="{{ SENTRY_TRACE_META }}">{% endif %}
   {% if SENTRY_BAGGAGE_META %}<meta name="baggage" content="{{ SENTRY_BAGGAGE_META }}">{% endif %}
   <meta name="description" content="Rodz Tutoring — premier online tutoring and study resources for Grades 7–12 across CAPS, IEB, and Cambridge.">
+  <link rel="icon" type="image/x-icon" href="{% static 'assets/favicon.ico' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'assets/favicon-32x32.png' %}">
+  <link rel="apple-touch-icon" sizes="180x180" href="{% static 'assets/apple-touch-icon.png' %}">
   <title>{% block title %}Rodz Tutoring | Empower Your Future{% endblock %}</title>
   {% if SENTRY_BROWSER_DSN %}
   <script
@@ -134,9 +137,6 @@
           <a href="{% url 'wallet:admin_credit_panel' %}" class="admin-nav-item {% if url_name == 'admin_credit_panel' %}active{% endif %}" data-keywords="credit coins manual topup gift bonus add balance wallet student" title="Manual Coin Credits">
             <i class="fa-solid fa-coins"></i><span>Manual Coin Credits</span>
           </a>
-          <a href="{% url 'wallet:transfer_coins' %}" class="admin-nav-item {% if url_name == 'transfer_coins' %}active{% endif %}" data-keywords="transfer send coins peer wallet move share" title="Transfer Coins">
-            <i class="fa-solid fa-paper-plane"></i><span>Transfer Coins</span>
-          </a>
         </div>
 
         <div class="admin-nav-group" data-group="platform">
@@ -223,17 +223,12 @@
     <div><i class="fa-solid fa-phone"></i> {{ site_contact.phone_number }}{% if site_contact.email_address %} &nbsp;&bull;&nbsp; <i class="fa-solid fa-envelope"></i> {{ site_contact.email_address }}{% endif %}</div>
     <div>
       Connect with us:
-      {% if site_contact.whatsapp_community_url %}
-        <a href="{{ site_contact.whatsapp_community_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Community</a>
-      {% endif %}
-      <a href="https://wa.me/{{ site_contact.whatsapp_number }}" target="_blank" rel="noopener"><i class="fa-solid fa-headset"></i> WhatsApp Support</a>
+      <a href="{{ site_contact.whatsapp_community_url|default:'https://whatsapp.com/channel/0029Vb9CGJCIN9iuZUiiUT3g' }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> Community</a>
+      <a href="https://api.whatsapp.com/send/?phone={{ site_contact.whatsapp_number|default:'27745685212' }}&text&type=phone_number&app_absent=0" target="_blank" rel="noopener"><i class="fa-solid fa-headset"></i> WhatsApp Support</a>
       <a href="{{ site_contact.youtube_url|default:'https://www.youtube.com/@RODZTUTORING' }}" target="_blank" rel="noopener"><i class="fa-brands fa-youtube"></i> YouTube</a>
-      {% if site_contact.facebook_url %}
-        <a href="{{ site_contact.facebook_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i> Facebook</a>
-      {% endif %}
-      {% if site_contact.instagram_url %}
-        <a href="{{ site_contact.instagram_url }}" target="_blank" rel="noopener"><i class="fa-brands fa-instagram"></i> Instagram</a>
-      {% endif %}
+      <a href="{{ site_contact.facebook_url|default:'https://web.facebook.com/profile.php?id=61559721685633' }}" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i> Facebook</a>
+      <a href="{{ site_contact.instagram_url|default:'https://www.instagram.com/rodztutoring/' }}" target="_blank" rel="noopener"><i class="fa-brands fa-instagram"></i> Instagram</a>
+      <a href="{{ site_contact.tiktok_url|default:'https://www.tiktok.com/@rodztutoring' }}" target="_blank" rel="noopener"><i class="fa-brands fa-tiktok"></i> TikTok</a>
     </div>
   </div>
 
@@ -382,9 +377,6 @@
               <a href="{% url 'wallet:admin_pricing' %}" class="dropdown-item">
                 <i class="fa-solid fa-tags dropdown-icon"></i> Bundle Pricing & Rates
               </a>
-              <a href="{% url 'wallet:transfer_coins' %}" class="dropdown-item">
-                <i class="fa-solid fa-paper-plane dropdown-icon"></i> Transfer Coins
-              </a>
               <a href="{% url 'wallet:admin_credit_panel' %}" class="dropdown-item">
                 <i class="fa-solid fa-coins dropdown-icon"></i> Manual Coin Credits
               </a>
@@ -411,9 +403,6 @@
               <a href="{% url 'wallet:coin_history' %}" class="dropdown-item">
                 <i class="fa-solid fa-clock-rotate-left dropdown-icon"></i> Coin History
               </a>
-              <a href="{% url 'wallet:transfer_coins' %}" class="dropdown-item">
-                <i class="fa-solid fa-paper-plane dropdown-icon"></i> Transfer Coins
-              </a>
               <a href="{% url 'wallet:buy_coins' %}" class="dropdown-item" style="justify-content: space-between;">
                 <span style="display: flex; align-items: center; gap: 10px;">
                   <i class="fa-solid fa-coins dropdown-icon" style="color: var(--gold);"></i> Coin Balance
@@ -438,9 +427,6 @@
               {% endif %}
               <a href="{% url 'wallet:coin_history' %}" class="dropdown-item">
                 <i class="fa-solid fa-clock-rotate-left dropdown-icon"></i> Coin History
-              </a>
-              <a href="{% url 'wallet:transfer_coins' %}" class="dropdown-item">
-                <i class="fa-solid fa-paper-plane dropdown-icon"></i> Transfer Coins
               </a>
               <a href="{% url 'wallet:buy_coins' %}" class="dropdown-item" style="justify-content: space-between;">
                 <span style="display: flex; align-items: center; gap: 10px;">
@@ -536,13 +522,12 @@
         <p><i class="fa-solid fa-clock"></i> {{ site_contact.operating_hours }}</p>
         <p><i class="fa-solid fa-location-dot"></i> {{ site_contact.physical_address }}</p>
         <div style="margin-top: 14px; display: flex; gap: 14px; font-size: 16px;">
-          {% if site_contact.whatsapp_community_url %}
-            <a href="{{ site_contact.whatsapp_community_url }}" target="_blank" rel="noopener" title="WhatsApp Community" style="color: #22c55e;"><i class="fa-brands fa-whatsapp"></i></a>
-          {% endif %}
+          <a href="{{ site_contact.whatsapp_community_url|default:'https://whatsapp.com/channel/0029Vb9CGJCIN9iuZUiiUT3g' }}" target="_blank" rel="noopener" title="WhatsApp Community" style="color: #22c55e;"><i class="fa-brands fa-whatsapp"></i></a>
+          <a href="https://api.whatsapp.com/send/?phone={{ site_contact.whatsapp_number|default:'27745685212' }}&text&type=phone_number&app_absent=0" target="_blank" rel="noopener" title="WhatsApp Support" style="color: #4ade80;"><i class="fa-solid fa-headset"></i></a>
           <a href="{{ site_contact.youtube_url|default:'https://www.youtube.com/@RODZTUTORING' }}" target="_blank" rel="noopener" title="YouTube" style="color: #ef4444;"><i class="fa-brands fa-youtube"></i></a>
-          {% if site_contact.instagram_url %}
-            <a href="{{ site_contact.instagram_url }}" target="_blank" rel="noopener" title="Instagram" style="color: #e1306c;"><i class="fa-brands fa-instagram"></i></a>
-          {% endif %}
+          <a href="{{ site_contact.facebook_url|default:'https://web.facebook.com/profile.php?id=61559721685633' }}" target="_blank" rel="noopener" title="Facebook" style="color: #3b82f6;"><i class="fa-brands fa-facebook"></i></a>
+          <a href="{{ site_contact.instagram_url|default:'https://www.instagram.com/rodztutoring/' }}" target="_blank" rel="noopener" title="Instagram" style="color: #e1306c;"><i class="fa-brands fa-instagram"></i></a>
+          <a href="{{ site_contact.tiktok_url|default:'https://www.tiktok.com/@rodztutoring' }}" target="_blank" rel="noopener" title="TikTok" style="color: #ffffff;"><i class="fa-brands fa-tiktok"></i></a>
         </div>
       </div>
     </div>

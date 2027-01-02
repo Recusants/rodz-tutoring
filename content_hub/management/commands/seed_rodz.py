@@ -671,11 +671,10 @@ class Command(BaseCommand):
             ("how-to-apply-tutor", "How to Become a Verified Rodz Tutor", "TUTOR ONBOARDING", "Submit your qualifications and bio to publish courses and earn study coins.", 3),
             ("how-to-create-courses", "How to Build & Publish Course Bundles", "CREATOR GUIDE", "Group PDFs, video walkthroughs, and quizzes into discounted course bundles.", 4),
             ("how-to-take-quizzes", "How Interactive Timed Quizzes Work", "ASSESSMENT GUIDE", "Complete timed multiple-choice quizzes with instant worked explanations.", 5),
-            ("how-to-transfer-coins", "How Peer-to-Peer Coin Transfers Work", "P2P TRANSFER GUIDE", "Send coins directly to classmates or study partners with transparent fees.", 6),
-            ("how-to-cash-out-coins", "Tutor Coin Redemption & Cash-Out Guide", "PAYOUT GUIDE", "Redeem earned study coins at the prevailing platform cash-out rate.", 7),
-            ("protected-viewer-guide", "Using the Non-Downloadable Study Viewer", "SECURITY & VIEWER", "Navigate multi-page canvas PDFs and embedded lessons safely on any device.", 8),
-            ("exam-revision-strategy", "Matric & A-Level Exam Prep Roadmap", "STUDY STRATEGY", "Use past papers, video solutions, and diagnostic quizzes effectively.", 9),
-            ("parent-portal-overview", "Parent & Guardian Monitoring Guide", "PARENT GUIDE", "Track learner coin activity, unlocked bundles, and quiz performance.", 10),
+            ("how-to-cash-out-coins", "Tutor Coin Redemption & Cash-Out Guide", "PAYOUT GUIDE", "Redeem earned study coins at the prevailing platform cash-out rate.", 6),
+            ("protected-viewer-guide", "Using the Non-Downloadable Study Viewer", "SECURITY & VIEWER", "Navigate multi-page canvas PDFs and embedded lessons safely on any device.", 7),
+            ("exam-revision-strategy", "Matric & A-Level Exam Prep Roadmap", "STUDY STRATEGY", "Use past papers, video solutions, and diagnostic quizzes effectively.", 8),
+            ("parent-portal-overview", "Parent & Guardian Monitoring Guide", "PARENT GUIDE", "Track learner coin activity, unlocked bundles, and quiz performance.", 9),
         ]
         result = {}
         for slug, title, badge, subtitle, order in guides_data:
@@ -707,7 +706,6 @@ class Command(BaseCommand):
             ("how-to-create-courses", 1, "STEP 1", "Upload Individual Study Items", "fa-solid fa-cloud-arrow-up", "Add PDF notes, YouTube video walkthroughs, or quizzes to the content hub.", "Upload Resource", "/content/upload/", 1),
             ("how-to-create-courses", 2, "STEP 2", "Assemble & Submit Course Bundle", "fa-solid fa-boxes-stacked", "Group items into a discounted bundle and submit for quick admin approval.", "Create Course", "/content/courses/create/", 2),
             ("how-to-take-quizzes", 1, "STEP 1", "Launch Timed Assessment", "fa-solid fa-stopwatch", "Read quiz instructions and track the countdown timer while answering questions.", "Catalog", "/content/", 1),
-            ("how-to-transfer-coins", 1, "STEP 1", "Send Coins to Any Peer", "fa-solid fa-paper-plane", "Enter recipient email and amount; a transparent fee routes to the system treasury.", "Transfer Coins", "/wallet/transfer/", 1),
             ("how-to-cash-out-coins", 1, "STEP 1", "Redeem Earned Tutor Coins", "fa-solid fa-money-bill-transfer", "Convert eligible wallet coins at the live cash-out rate once above the minimum threshold.", "Sell Coins", "/wallet/sell/", 1),
             ("protected-viewer-guide", 1, "STEP 1", "View Watermarked Canvas Pages", "fa-solid fa-shield-halved", "Protected documents render crisply inside your browser with personalized licensing watermarks.", "Terms", "/content/terms/", 1),
         ]
@@ -1452,8 +1450,6 @@ class Command(BaseCommand):
             (users["student_g7"], 60, "PAYMENT_APPROVED", "Seed POP Approved: RODZ-SEED-REQ-006", admin, None),
             (users["tutor_cambridge"], 150, "ADMIN_CREDIT", "Seed Tutor Merit Bonus: Cambridge Material", admin, None),
             (users["tutor_physics"], -60, "COIN_SALE", "Seed Cash-Out Redemption: Physics Tutor Payout", None, None),
-            (users["student"], -22, "TRANSFER_SENT", "Seed P2P Transfer to student.g11 (incl. 2 coin fee)", users["student"], users["student_g11"]),
-            (users["student_g11"], 20, "TRANSFER_RECEIVED", "Seed P2P Transfer from student@rodztutoring.co.za", users["student"], users["student"]),
             (users["tutor_accounting"], 45, "REFUND", "Seed Admin Adjustment: Course Hosting Credit", admin, None),
         ]
         for user, amount, tx_type, desc, actor, counterparty in ledger_specs:

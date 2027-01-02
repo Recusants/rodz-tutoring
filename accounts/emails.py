@@ -421,53 +421,6 @@ def send_manual_coin_credit_email(user, amount, new_balance, note='', request=No
     )
 
 
-def send_coin_transfer_emails(sender, recipient, amount, fee, sender_balance, recipient_balance, note='', request=None):
-    if sender and sender.email:
-        details = [
-            ("Recipient", f"{recipient.full_name or recipient.email} ({recipient.email})"),
-            ("Amount Sent", f"{amount} coins"),
-            ("Platform Fee", f"{fee} coins"),
-            ("Remaining Balance", f"{sender_balance} coins"),
-        ]
-        if note:
-            details.append(("Note", note))
-        send_branded_email(
-            subject=f"Coin Transfer Sent: {amount} Coins",
-            recipient_list=[sender.email],
-            heading="Coin Transfer Completed",
-            subtitle="Transfer Receipt",
-            body_lines=[
-                f"Hello {sender.full_name or sender.email},",
-                f"You successfully transferred {amount} coins to {recipient.full_name or recipient.email}.",
-            ],
-            details=details,
-            cta_label="VIEW COIN HISTORY",
-            cta_url=_build_url('wallet:coin_history', request=request),
-        )
-
-    if recipient and recipient.email:
-        details = [
-            ("From", f"{sender.full_name or sender.email} ({sender.email})"),
-            ("Amount Received", f"+{amount} coins"),
-            ("New Balance", f"{recipient_balance} coins"),
-        ]
-        if note:
-            details.append(("Note", note))
-        send_branded_email(
-            subject=f"You Received {amount} Coins!",
-            recipient_list=[recipient.email],
-            heading="You Received Coins!",
-            subtitle="Incoming Coin Transfer",
-            body_lines=[
-                f"Hello {recipient.full_name or recipient.email},",
-                f"{sender.full_name or sender.email} just sent you {amount} coins on Rodz Tutoring.",
-            ],
-            details=details,
-            cta_label="VIEW COIN HISTORY",
-            cta_url=_build_url('wallet:coin_history', request=request),
-        )
-
-
 def send_coin_cashout_emails(user, coins_sold, payout_amount, currency_symbol, bank_name, account_holder, request=None):
     if user and user.email:
         send_branded_email(

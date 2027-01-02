@@ -508,7 +508,28 @@ class Course(models.Model):
 
 
 
+DEFAULT_ABOUT_BODY_HTML = (
+    "<h2>Empowering Academic Excellence</h2>"
+    "<p>Providing high-impact, curriculum-aligned academic support for Grades 7 to 12 across CAPS, IEB, and Cambridge.</p>"
+    "<h3>Dedicated to building confidence, mastery, and top marks.</h3>"
+    "<p>At Rodz Tutoring, we believe that every student has the capacity to grasp difficult subjects when taught with patience, clarity, and systematic problem-solving methods.</p>"
+    "<p>Whether a learner is struggling with foundational algebra, technical physical sciences, or advanced accounting principles, our curriculum-specialized tutors provide the exact scaffolding needed to transform marks from 40% to 80%+.</p>"
+    "<h3>The Rodz Standard</h3>"
+    "<ul>"
+    "<li><strong>Qualified &amp; Vetted Tutors:</strong> Specialists in CAPS, IEB, and Cambridge curricula.</li>"
+    "<li><strong>Exam-Oriented Pedagogy:</strong> Real past-paper dissecting and examiner guidance.</li>"
+    "<li><strong>Non-Downloadable Secure Portal:</strong> Premium study notes, worked video solutions, and quizzes.</li>"
+    "<li><strong>Flexible Online Delivery:</strong> Safe, live interactive classes right from your home.</li>"
+    "</ul>"
+)
+
+
 class AboutContent(models.Model):
+    body_html = models.TextField(
+        blank=True,
+        default=DEFAULT_ABOUT_BODY_HTML,
+        help_text="Rich text HTML content displayed on the About Us page"
+    )
     eyebrow = models.CharField(max_length=120, default='OUR HERITAGE & MISSION')
     heading = models.CharField(max_length=255, default='EMPOWERING ACADEMIC EXCELLENCE')
     subheading = models.CharField(max_length=255, default='Providing high-impact, curriculum-aligned academic support for Grades 7 to 12.')
@@ -559,13 +580,17 @@ class ContactInfo(models.Model):
         default="Our academic advisory team responds within 15 minutes during operating hours. WhatsApp inquiries receive priority same-day response.",
         blank=True
     )
-    facebook_url = models.URLField(blank=True, default='https://facebook.com')
+    facebook_url = models.URLField(
+        blank=True,
+        default='https://web.facebook.com/profile.php?id=61559721685633'
+    )
     instagram_url = models.URLField(
         blank=True, 
-        default='https://www.instagram.com/rodztutoring?hvrq=MXM4bDdobDVzcnRm'
+        default='https://www.instagram.com/rodztutoring/'
     )
     linkedin_url = models.URLField(blank=True, default='https://linkedin.com')
     youtube_url = models.URLField(blank=True, default='https://www.youtube.com/@RODZTUTORING')
+    tiktok_url = models.URLField(blank=True, default='https://www.tiktok.com/@rodztutoring')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -618,7 +643,7 @@ class TermsContent(models.Model):
     title = models.CharField(max_length=255, default="Terms of Service & Coin Economy Policies")
     last_updated = models.CharField(max_length=100, default="September 2026")
     intro_notice = models.TextField(
-        default="Please review these terms and conditions carefully before using the Rodz Tutoring portal, purchasing study coins, unlocking educational course packs, or initiating peer coin transfers. By utilizing our services, you agree to be bound by these policies."
+        default="Please review these terms and conditions carefully before using the Rodz Tutoring portal, purchasing study coins, or unlocking educational course packs. By utilizing our services, you agree to be bound by these policies."
     )
     coin_policy = models.TextField(
         default="1. NATURE OF STUDY COINS: Rodz Study Coins are non-fiat, educational utility tokens designated exclusively for unlocking curated study packs, exam revision notes, videos, and quizzes on the Rodz Tutoring portal. Coins have no direct cash redemption rights for learners unless specifically sold back through verified tutor/student cash-out programs.",
@@ -657,6 +682,25 @@ class TermsContent(models.Model):
     def get_solo(cls):
         obj, _ = cls.objects.get_or_create(id=1)
         return obj
+
+
+class Testimonial(models.Model):
+    quote = models.TextField(help_text="Testimonial quote displayed in the sliding banner")
+    author_name = models.CharField(max_length=120, blank=True, default='', help_text="Optional parent or student name")
+    author_role = models.CharField(max_length=120, blank=True, default='', help_text="Optional label e.g. Grade 12 Parent, CAPS Learner")
+    is_visible = models.BooleanField(default=True, help_text="Show or hide this testimonial on the public website")
+    order = models.PositiveIntegerField(default=0, help_text="Display order (lower numbers appear first)")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order', '-created_at']
+        verbose_name = 'Testimonial'
+        verbose_name_plural = 'Testimonials'
+
+    def __str__(self):
+        label = self.author_name or f"Testimonial #{self.pk}"
+        return f"{label} ({'Visible' if self.is_visible else 'Hidden'})"
 
 
 

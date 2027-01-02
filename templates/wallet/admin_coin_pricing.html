@@ -76,7 +76,7 @@
   }
   .fin-inline-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
     gap: 10px;
     align-items: end;
     padding: 12px 14px;
@@ -185,7 +185,7 @@
       <div class="val" style="color: #16a34a;">{{ system_wallet.total_coins_distributed }}</div>
     </div>
     <div class="stat-card-treasury" style="border-left: 3px solid #0284c7;">
-      <div class="lbl">Transfer Fees</div>
+      <div class="lbl">Platform Fees</div>
       <div class="val" style="color: #0284c7;">{{ system_wallet.total_fees_collected }}</div>
     </div>
     <div class="stat-card-treasury" style="border-left: 3px solid #8b5cf6;">
@@ -202,7 +202,7 @@
   <div class="pricing-table-card">
     <div class="pricing-card-hdr">
       <h3><i class="fa-solid fa-sliders" style="color: #2563eb;"></i> Global Currency &amp; Rate Settings</h3>
-      <span style="font-size: 11px; color: var(--muted);">Applies across pricing, transfers &amp; cash-outs</span>
+      <span style="font-size: 11px; color: var(--muted);">Applies across pricing &amp; cash-outs</span>
     </div>
 
     <form id="financialSettingsForm" method="POST" action="{% url 'wallet:admin_pricing' %}" class="fin-inline-grid">
@@ -218,11 +218,6 @@
       <div class="form-group">
         <label>Symbol *</label>
         <input type="text" name="currency_symbol" id="fCurrencySymbol" required maxlength="10" class="input-control" value="{{ system_wallet.currency_symbol }}" placeholder="R">
-      </div>
-
-      <div class="form-group">
-        <label>Transfer Fee (Coins) *</label>
-        <input type="number" name="transfer_fee_coins" id="fTransferFee" required min="0" class="input-control" value="{{ system_wallet.transfer_fee_coins }}" placeholder="2">
       </div>
 
       <div class="form-group">

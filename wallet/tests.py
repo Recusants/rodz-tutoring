@@ -246,105 +246,14 @@ class WalletTestCase(TestCase):
         wallet = CoinWallet.objects.get(user=self.user)
         self.assertIsInstance(wallet, StudentWallet)
 
-    def test_peer_to_peer_transfer_success(self):
-        """User transfers coins directly to another user instantly without admin."""
-        recipient = CustomUser.objects.create_user(
-            email='recipient_learner@example.com',
-            password='Password123!',
-            full_name='Thabo Mokoena'
-        )
-        sender_wallet = StudentWallet.objects.get(user=self.user)
-        recipient_wallet = StudentWallet.objects.get(user=recipient)
-
-        # Give sender coins
-        sender_wallet.credit_coins(100, description="Initial balance")
-        self.assertEqual(sender_wallet.coins, 100)
-        self.assertEqual(recipient_wallet.coins, 0)
-
-        # Instant P2P transfer
-        tx_sent, tx_rcv = sender_wallet.transfer_coins_to(recipient, 35, note="Maths Study Group Help")
-
-        # Assert balances updated immediately (100 - (35 + 2 fee) = 63)
-        sender_wallet.refresh_from_db()
-        recipient_wallet.refresh_from_db()
-        self.assertEqual(sender_wallet.coins, 63)
-        self.assertEqual(recipient_wallet.coins, 35)
-
-        # Assert transactions (-35 sent - 2 fee = -37)
-        self.assertEqual(tx_sent.amount, -37)
-        self.assertEqual(tx_sent.transaction_type, 'TRANSFER_SENT')
-        self.assertEqual(tx_sent.counterparty, recipient)
-        self.assertTrue(tx_sent.is_transfer)
-
-        self.assertEqual(tx_rcv.amount, 35)
-        self.assertEqual(tx_rcv.transaction_type, 'TRANSFER_RECEIVED')
-        self.assertEqual(tx_rcv.counterparty, self.user)
-        self.assertTrue(tx_rcv.is_transfer)
-
-    def test_peer_to_peer_insufficient_balance(self):
-        """Cannot transfer more coins than available."""
-        recipient = CustomUser.objects.create_user(
-            email='recipient2@example.com',
-            password='Password123!'
-        )
-        sender_wallet = StudentWallet.objects.get(user=self.user)
-        sender_wallet.credit_coins(10)
-
-        with self.assertRaises(ValueError):
-            sender_wallet.transfer_coins_to(recipient, 50, note="Too much")
-
-    def test_peer_to_peer_self_transfer_blocked(self):
-        """Cannot transfer coins to oneself."""
-        sender_wallet = StudentWallet.objects.get(user=self.user)
-        sender_wallet.credit_coins(50)
-
-        with self.assertRaises(ValueError):
-            sender_wallet.transfer_coins_to(self.user, 10)
-
-    def test_transfer_coins_view_ajax(self):
-        """Test transfer view with AJAX and JSON response."""
-        recipient = CustomUser.objects.create_user(
-            email='peer_ajax@example.com',
-            password='Password123!',
-            full_name='Ayanda'
-        )
-        sender_wallet = StudentWallet.objects.get(user=self.user)
-        sender_wallet.credit_coins(100)
-
+    def test_peer_to_peer_transfer_route_removed(self):
+        """Peer-to-peer coin transfer endpoint is removed."""
         self.client.login(email='walletuser@example.com', password='Password123!')
-        url = reverse('wallet:transfer_coins')
-
-        # 1. Valid transfer
-        response = self.client.post(url, {
-            'recipient_email': 'peer_ajax@example.com',
-            'amount': '25',
-            'note': 'Quiz partnership'
-        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
-
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertTrue(data['success'])
-        # 100 - (25 + 2 fee) = 73
-        self.assertEqual(data['remaining_coins'], 73)
-
-        # 2. Prevent self transfer
-        res_self = self.client.post(url, {
-            'recipient_email': self.user.email,
-            'amount': '10'
-        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
-        self.assertEqual(res_self.status_code, 400)
-        self.assertFalse(res_self.json()['success'])
-
-        # 3. Prevent overdraft
-        res_overdraft = self.client.post(url, {
-            'recipient_email': 'peer_ajax@example.com',
-            'amount': '500'
-        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
-        self.assertEqual(res_overdraft.status_code, 400)
-        self.assertFalse(res_overdraft.json()['success'])
+        response = self.client.get('/wallet/transfer/')
+        self.assertEqual(response.status_code, 404)
 
     def test_non_admin_privacy_masks_admin_identity(self):
-        """Non-admin must never see the admin who credited/debited coins, but sees peer in transfers."""
+        """Non-admin must never see the admin who credited/debited coins."""
         # 1. Admin credits user with note
         wallet = StudentWallet.objects.get(user=self.user)
         tx = wallet.credit_coins(
@@ -356,17 +265,7 @@ class WalletTestCase(TestCase):
         self.assertEqual(tx.created_by, self.admin)
         self.assertIn("Special merit award", tx.get_clean_description)
 
-        # 2. Peer transfer
-        peer = CustomUser.objects.create_user(
-            email='friend@example.com',
-            password='Password123!',
-            full_name='FriendName'
-        )
-        peer_wallet = StudentWallet.objects.get(user=peer)
-        peer_wallet.credit_coins(50)
-        peer_wallet.transfer_coins_to(self.user, 20, note="Study share")
-
-        # 3. Student views their coin history
+        # 2. Student views their coin history
         self.client.login(email='walletuser@example.com', password='Password123!')
         url = reverse('wallet:coin_history')
         response = self.client.get(url)
@@ -375,9 +274,6 @@ class WalletTestCase(TestCase):
         # Student MUST NOT see admin's email or identity
         self.assertNotContains(response, self.admin.email)
         self.assertContains(response, 'Rodz Tutoring Platform')
-
-        # Student DOES see peer's name/email on transfer
-        self.assertContains(response, 'FriendName')
 
     def test_admin_views_full_audit_details(self):
         """Admin viewing coin transactions ledger must see full audit details including admin emails."""
@@ -493,38 +389,6 @@ class WalletTestCase(TestCase):
         self.assertEqual(sys_wallet.coins, initial_coins - 100)
         self.assertEqual(sys_wallet.total_coins_redeemed, 50)
 
-    def test_peer_transfer_deducts_fee_to_system_wallet(self):
-        """Peer transfer debits amount + fee from sender, credits amount to recipient, and fee to SystemWallet."""
-        sender_wallet = StudentWallet.objects.get(user=self.user)
-        sender_wallet.credit_coins(100)
-
-        recipient_user = CustomUser.objects.create_user(
-            email='recipient_fee@example.com',
-            password='Password123!',
-            is_student=True
-        )
-        recipient_wallet = StudentWallet.objects.get(user=recipient_user)
-
-        sys_wallet = SystemWallet.get_instance()
-        initial_fees = sys_wallet.total_fees_collected
-        initial_sys_coins = sys_wallet.coins
-
-        # Sender transfers 40 coins (fee is 2 coins)
-        tx_sender, tx_rcv = sender_wallet.transfer_coins_to(recipient_user, 40, note="Study share")
-
-        sender_wallet.refresh_from_db()
-        recipient_wallet.refresh_from_db()
-        sys_wallet.refresh_from_db()
-
-        self.assertEqual(sender_wallet.coins, 58)  # 100 - (40 + 2)
-        self.assertEqual(recipient_wallet.coins, 40)
-        self.assertEqual(sys_wallet.total_fees_collected, initial_fees + 2)
-        self.assertEqual(sys_wallet.coins, initial_sys_coins + 2)
-
-        # Sender cannot transfer 58 coins because 58 + 2 = 60 > 58
-        with self.assertRaises(ValueError):
-            sender_wallet.transfer_coins_to(recipient_user, 58)
-
     def test_course_unlock_credits_creator(self):
         """Unlocking a course bundle credits the course creator wallet."""
         from content_hub.models import Course, Subject
@@ -575,7 +439,6 @@ class WalletTestCase(TestCase):
             'action': 'save_financial_settings',
             'currency_code': 'USD',
             'currency_symbol': '$',
-            'transfer_fee_coins': '5',
             'cashout_rate_per_coin': '0.75',
             'min_cashout_coins': '20',
         }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
@@ -584,7 +447,6 @@ class WalletTestCase(TestCase):
         sys_wallet = SystemWallet.get_instance()
         self.assertEqual(sys_wallet.currency_code, 'USD')
         self.assertEqual(sys_wallet.currency_symbol, '$')
-        self.assertEqual(sys_wallet.transfer_fee_coins, 5)
         self.assertEqual(sys_wallet.cashout_rate_per_coin, Decimal('0.75'))
         self.assertEqual(sys_wallet.min_cashout_coins, 20)
 

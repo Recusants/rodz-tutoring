@@ -20,7 +20,6 @@ from accounts.emails import (
     send_payment_request_submitted_emails,
     send_payment_request_decision_email,
     send_manual_coin_credit_email,
-    send_coin_transfer_emails,
     send_coin_cashout_emails,
     send_course_unlocked_emails,
 )
@@ -75,7 +74,7 @@ def buy_coins_view(request):
         f"Student: {request.user.full_name or 'Learner'} ({request.user.email})\n"
         f"Grade: {request.user.grade or 'Not set'}"
     )
-    wa_link = f"https://wa.me/{whatsapp_phone}?text={quote(wa_msg)}"
+    wa_link = f"https://api.whatsapp.com/send/?phone={whatsapp_phone}&text={quote(wa_msg)}&type=phone_number&app_absent=0"
 
     return render(request, 'wallet/buy_coins.html', {
         'wallet': wallet,
@@ -386,15 +385,13 @@ def coin_history_view(request):
         except (CustomUser.DoesNotExist, ValueError):
             pass
 
-    # Type filter: 'ALL', 'CREDIT', 'DEBIT', 'TRANSFER', or specific transaction_type code
+    # Type filter: 'ALL', 'CREDIT', 'DEBIT', or specific transaction_type code
     type_filter = request.GET.get('type', 'ALL').strip().upper()
     if type_filter and type_filter != 'ALL':
         if type_filter == 'CREDIT':
             transactions_qs = transactions_qs.filter(amount__gt=0)
         elif type_filter == 'DEBIT':
             transactions_qs = transactions_qs.filter(amount__lt=0)
-        elif type_filter == 'TRANSFER':
-            transactions_qs = transactions_qs.filter(transaction_type__in=['TRANSFER_SENT', 'TRANSFER_RECEIVED'])
         else:
             transactions_qs = transactions_qs.filter(transaction_type=type_filter)
 
@@ -466,126 +463,6 @@ def coin_history_view(request):
         'my_total_debited': my_total_debited,
         'my_total_tx_count': my_total_tx_count,
         'TYPE_CHOICES': CoinTransaction.TYPE_CHOICES,
-    })
-
-
-@login_required
-def transfer_coins_view(request):
-    """
-    Instant user-to-user coin transfer without requiring admin approval.
-    Allows students, tutors, and staff to send coins directly to any other registered user.
-    Supports both SweetAlert2 AJAX requests and standard POST fallback.
-    """
-    user = request.user
-    wallet, _ = StudentWallet.objects.get_or_create(user=user)
-    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
-
-    # Pre-filled recipient from query param ?to=email
-    prefilled_to = request.GET.get('to', '').strip()
-
-    if request.method == 'POST':
-        recipient_identifier = (request.POST.get('recipient') or request.POST.get('recipient_email') or '').strip()
-        coin_amount = request.POST.get('amount', '').strip()
-        note = request.POST.get('note', '').strip()
-
-        # Validate Recipient
-        if not recipient_identifier:
-            msg = "Please enter the recipient's registered email address."
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'success': False, 'message': msg}, status=400)
-            messages.error(request, msg)
-            return redirect('wallet:transfer_coins')
-
-        recipient_user = CustomUser.objects.filter(
-            Q(email__iexact=recipient_identifier) | 
-            Q(phone_number__iexact=recipient_identifier)
-        ).first()
-
-        if not recipient_user:
-            msg = f"User '{recipient_identifier}' was not found. Please double-check their registered account email."
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'success': False, 'message': msg}, status=404)
-            messages.error(request, msg)
-            return redirect('wallet:transfer_coins')
-
-        if recipient_user == user:
-            msg = "You cannot transfer coins to your own account."
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'success': False, 'message': msg}, status=400)
-            messages.error(request, msg)
-            return redirect('wallet:transfer_coins')
-
-        # Validate Amount & Transfer Fee
-        system_wallet = SystemWallet.get_instance()
-        try:
-            amount = int(coin_amount)
-            if amount <= 0:
-                raise ValueError()
-        except ValueError:
-            msg = "Please enter a valid coin amount of at least 1 coin."
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'success': False, 'message': msg}, status=400)
-            messages.error(request, msg)
-            return redirect('wallet:transfer_coins')
-
-        transfer_fee = system_wallet.calculate_transfer_fee(amount)
-        total_deducted = amount + transfer_fee
-
-        if not wallet.can_afford(total_deducted):
-            msg = f"Insufficient coins! Transferring {amount} coins requires a {transfer_fee} coin platform fee (Total: {total_deducted} coins). You only have {wallet.coins} coins."
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'success': False, 'message': msg}, status=400)
-            messages.error(request, msg)
-            return redirect('wallet:transfer_coins')
-
-        # Execute atomic transfer (zero admin approval needed)
-        try:
-            tx_sender, tx_recipient = wallet.transfer_coins_to(recipient_user, amount, note=note)
-            recipient_wallet, _ = StudentWallet.objects.get_or_create(user=recipient_user)
-            send_coin_transfer_emails(
-                user,
-                recipient_user,
-                amount,
-                transfer_fee,
-                wallet.coins,
-                recipient_wallet.coins,
-                note=note,
-                request=request,
-            )
-            success_msg = f"🎉 Successfully transferred {amount} coins to {recipient_user.full_name or recipient_user.email} (Platform fee: {transfer_fee} coins)!"
-            if is_ajax:
-                return JsonResponse({
-                    'status': 'success',
-                    'success': True,
-                    'new_balance': wallet.coins,
-                    'remaining_coins': wallet.coins,
-                    'amount': amount,
-                    'fee': transfer_fee,
-                    'total_deducted': total_deducted,
-                    'recipient_name': recipient_user.full_name or recipient_user.email,
-                    'message': success_msg,
-                })
-            messages.success(request, success_msg)
-            return redirect('wallet:coin_history')
-        except Exception as e:
-            if is_ajax:
-                return JsonResponse({'status': 'error', 'success': False, 'message': str(e)}, status=400)
-            messages.error(request, f"Transfer failed: {str(e)}")
-            return redirect('wallet:transfer_coins')
-
-    # GET: Load recent peer transfers made by this user
-    system_wallet = SystemWallet.get_instance()
-    recent_transfers = CoinTransaction.objects.filter(
-        wallet=wallet,
-        transaction_type__in=['TRANSFER_SENT', 'TRANSFER_RECEIVED']
-    ).select_related('counterparty').order_by('-created_at')[:8]
-
-    return render(request, 'wallet/transfer_coins.html', {
-        'wallet': wallet,
-        'recent_transfers': recent_transfers,
-        'prefilled_to': prefilled_to,
-        'transfer_fee': system_wallet.transfer_fee_coins,
-        'system_wallet': system_wallet,
     })
 
 
@@ -682,23 +559,21 @@ def admin_coin_pricing_view(request):
     if request.method == 'POST':
         action = request.POST.get('action')
 
-        # 1. Update Platform Financial Settings (Currency, Fees, Cashout Price)
+        # 1. Update Platform Financial Settings (Currency & Cashout Price)
         if action == 'save_financial_settings':
             currency_code = request.POST.get('currency_code', 'ZAR').strip().upper()
             currency_symbol = request.POST.get('currency_symbol', 'R').strip()
-            transfer_fee_coins_raw = request.POST.get('transfer_fee_coins', '2').strip()
             cashout_rate_raw = request.POST.get('cashout_rate_per_coin', '0.80').strip()
             min_cashout_raw = request.POST.get('min_cashout_coins', '50').strip()
 
             try:
                 system_wallet.currency_code = currency_code or 'ZAR'
                 system_wallet.currency_symbol = currency_symbol or 'R'
-                system_wallet.transfer_fee_coins = max(0, int(transfer_fee_coins_raw))
                 system_wallet.cashout_rate_per_coin = Decimal(cashout_rate_raw)
                 system_wallet.min_cashout_coins = max(1, int(min_cashout_raw))
                 system_wallet.save()
 
-                msg = f"✓ Platform Financial Settings updated: Currency is {system_wallet.currency_symbol} ({system_wallet.currency_code}), Transfer Fee is {system_wallet.transfer_fee_coins} coins, Cash-out Rate is {system_wallet.currency_symbol}{system_wallet.cashout_rate_per_coin}/coin."
+                msg = f"✓ Platform Financial Settings updated: Currency is {system_wallet.currency_symbol} ({system_wallet.currency_code}), Cash-out Rate is {system_wallet.currency_symbol}{system_wallet.cashout_rate_per_coin}/coin."
                 if is_ajax:
                     return JsonResponse({'status': 'success', 'success': True, 'message': msg})
                 messages.success(request, msg)

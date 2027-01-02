@@ -1,0 +1,405 @@
+{% load static %}
+{% if testimonials %}
+<style>
+  /* AlphaStudy-inspired Full-Width Parallax Testimonials Slider */
+  .testimonials-parallax {
+    position: relative;
+    width: 100%;
+    padding: 84px 20px 80px;
+    background-image:
+      linear-gradient(rgba(30, 58, 138, 0.86), rgba(47, 97, 166, 0.86)),
+      url("{% static 'assets/hero-bg.jpg' %}");
+    background-size: cover;
+    background-position: center;
+    color: #ffffff;
+    text-align: center;
+    overflow: hidden;
+    contain: layout style paint;
+    margin-top: 28px;
+  }
+  .testimonials-inner {
+    position: relative;
+    max-width: 1140px;
+    margin: 0 auto;
+  }
+  .testimonials-parallax h2 {
+    font-size: clamp(28px, 4vw, 44px);
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 10px;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .testimonials-subtitle {
+    font-size: clamp(16px, 2vw, 22px);
+    font-weight: 300;
+    color: rgba(255, 255, 255, 0.92);
+    margin: 0 0 26px;
+    line-height: 1.4;
+  }
+  .testimonials-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 340px;
+    margin: 0 auto 30px;
+    gap: 14px;
+  }
+  .testimonials-divider.bottom {
+    margin: 26px auto 0;
+  }
+  .testimonials-divider::before,
+  .testimonials-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.32);
+  }
+  .testimonials-divider i {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .testimonials-stage-wrap {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .testimonials-viewport {
+    overflow: hidden;
+    width: 100%;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: height 0.25s ease;
+  }
+  .testimonials-viewport.is-dragging {
+    cursor: grabbing;
+  }
+  .testimonials-track {
+    display: flex;
+    align-items: flex-start;
+    transition: transform 0.32s cubic-bezier(0.25, 0.8, 0.25, 1);
+  }
+  .testimonials-track.no-transition {
+    transition: none;
+  }
+  .testimonial-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    padding: 6px 24px 10px;
+    box-sizing: border-box;
+  }
+  .testimonial-quote {
+    font-size: clamp(17px, 2vw, 21px);
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1.55;
+    color: #ffffff;
+    margin: 0 auto;
+    max-width: 880px;
+  }
+  .testimonial-author {
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .testimonial-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 46px;
+    height: 46px;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease, transform 0.2s ease;
+    z-index: 5;
+  }
+  .testimonial-arrow:hover {
+    color: #ffffff;
+    transform: translateY(-50%) scale(1.12);
+  }
+  .testimonial-arrow.prev {
+    left: -64px;
+  }
+  .testimonial-arrow.next {
+    right: -64px;
+  }
+  .testimonials-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 26px;
+  }
+  .testimonials-dot {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: rgba(255, 255, 255, 0.45);
+    cursor: pointer;
+    transition: all 0.22s ease;
+  }
+  .testimonials-dot:hover {
+    background: rgba(255, 255, 255, 0.8);
+  }
+  .testimonials-dot.active {
+    width: 12px;
+    height: 12px;
+    background: transparent;
+    border-color: #ffffff;
+  }
+  @media (max-width: 1120px) {
+    .testimonial-arrow {
+      display: none;
+    }
+    .testimonials-parallax {
+      padding: 64px 16px 60px;
+    }
+  }
+</style>
+
+<!-- Sliding Testimonials Parallax Banner (AlphaStudy Style) -->
+<section class="testimonials-parallax" id="testimonials" aria-label="Testimonials">
+  <div class="testimonials-inner">
+    <h2>Building Your Child&rsquo;s Future Together!</h2>
+    <p class="testimonials-subtitle">Some Comments from Our Parents &amp; Students</p>
+
+    <div class="testimonials-divider" aria-hidden="true">
+      <i class="fa-solid fa-plus"></i>
+    </div>
+
+    <div class="testimonials-stage-wrap" id="testimonialsSlider">
+      {% if testimonials|length > 1 %}
+      <button type="button" class="testimonial-arrow prev" id="testimonialPrev" aria-label="Previous testimonial">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+      {% endif %}
+
+      <div class="testimonials-viewport" id="testimonialsViewport">
+        <div class="testimonials-track" id="testimonialsTrack">
+          {% for t in testimonials %}
+          <div class="testimonial-slide">
+            <blockquote class="testimonial-quote">&ldquo;{{ t.quote }}&rdquo;</blockquote>
+            {% if t.author_name or t.author_role %}
+              <div class="testimonial-author">
+                &mdash; {{ t.author_name }}{% if t.author_name and t.author_role %}, {% endif %}{{ t.author_role }}
+              </div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if testimonials|length > 1 %}
+      <button type="button" class="testimonial-arrow next" id="testimonialNext" aria-label="Next testimonial">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+      {% endif %}
+    </div>
+
+    {% if testimonials|length > 1 %}
+    <div class="testimonials-dots" id="testimonialsDots" role="tablist" aria-label="Testimonial slides">
+      {% for t in testimonials %}
+        <button type="button"
+                class="testimonials-dot{% if forloop.first %} active{% endif %}"
+                data-slide-to="{{ forloop.counter0 }}"
+                aria-label="Go to testimonial {{ forloop.counter }}"
+                aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="testimonials-divider bottom" aria-hidden="true">
+      <i class="fa-solid fa-plus"></i>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  const slider = document.getElementById('testimonialsSlider');
+  const viewport = document.getElementById('testimonialsViewport');
+  const track = document.getElementById('testimonialsTrack');
+  if (!slider || !viewport || !track) return;
+
+  const originalSlides = Array.from(track.children);
+  const total = originalSlides.length;
+  if (total <= 1) return;
+
+  const firstClone = originalSlides[0].cloneNode(true);
+  const lastClone = originalSlides[total - 1].cloneNode(true);
+  firstClone.setAttribute('aria-hidden', 'true');
+  lastClone.setAttribute('aria-hidden', 'true');
+  track.appendChild(firstClone);
+  track.insertBefore(lastClone, originalSlides[0]);
+
+  const dots = Array.from(document.querySelectorAll('#testimonialsDots .testimonials-dot'));
+  const prevBtn = document.getElementById('testimonialPrev');
+  const nextBtn = document.getElementById('testimonialNext');
+
+  let index = 1;
+  let isTransitioning = false;
+  let autoplayTimer = null;
+  let isHovered = false;
+  const AUTOPLAY_MS = 6000;
+
+  function realIndex(idx) {
+    if (idx === 0) return total - 1;
+    if (idx === total + 1) return 0;
+    return idx - 1;
+  }
+
+  function updateHeight() {
+    const activeSlide = track.children[index];
+    if (activeSlide) {
+      viewport.style.height = activeSlide.offsetHeight + 'px';
+    }
+  }
+
+  function updateDots() {
+    const active = realIndex(index);
+    dots.forEach((dot, i) => {
+      const isAct = i === active;
+      dot.classList.toggle('active', isAct);
+      dot.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+  }
+
+  function goTo(newIndex, animate) {
+    if (animate) {
+      track.classList.remove('no-transition');
+      isTransitioning = true;
+    } else {
+      track.classList.add('no-transition');
+      isTransitioning = false;
+    }
+    index = newIndex;
+    track.style.transform = `translate3d(-${index * 100}%, 0, 0)`;
+    updateDots();
+    updateHeight();
+  }
+
+  track.addEventListener('transitionend', function () {
+    isTransitioning = false;
+    if (index === 0) {
+      goTo(total, false);
+    } else if (index === total + 1) {
+      goTo(1, false);
+    }
+  });
+
+  function nextSlide() {
+    if (isTransitioning) return;
+    goTo(index + 1, true);
+  }
+
+  function prevSlide() {
+    if (isTransitioning) return;
+    goTo(index - 1, true);
+  }
+
+  function startAutoplay() {
+    stopAutoplay();
+    if (isHovered) return;
+    autoplayTimer = setInterval(nextSlide, AUTOPLAY_MS);
+  }
+
+  function stopAutoplay() {
+    if (autoplayTimer) {
+      clearInterval(autoplayTimer);
+      autoplayTimer = null;
+    }
+  }
+
+  if (prevBtn) prevBtn.addEventListener('click', () => { prevSlide(); startAutoplay(); });
+  if (nextBtn) nextBtn.addEventListener('click', () => { nextSlide(); startAutoplay(); });
+
+  dots.forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const target = parseInt(dot.getAttribute('data-slide-to'), 10);
+      if (!isNaN(target)) {
+        goTo(target + 1, true);
+        startAutoplay();
+      }
+    });
+  });
+
+  viewport.addEventListener('mouseenter', () => { isHovered = true; stopAutoplay(); });
+  viewport.addEventListener('mouseleave', () => { isHovered = false; startAutoplay(); });
+
+  let dragging = false;
+  let startX = 0;
+  let deltaX = 0;
+
+  function onDragStart(clientX) {
+    if (isTransitioning) return;
+    dragging = true;
+    startX = clientX;
+    deltaX = 0;
+    stopAutoplay();
+    viewport.classList.add('is-dragging');
+    track.classList.add('no-transition');
+  }
+
+  function onDragMove(clientX) {
+    if (!dragging) return;
+    deltaX = clientX - startX;
+    const width = viewport.offsetWidth || 1;
+    const pct = (deltaX / width) * 100;
+    track.style.transform = `translate3d(calc(-${index * 100}% + ${pct}%), 0, 0)`;
+  }
+
+  function onDragEnd() {
+    if (!dragging) return;
+    dragging = false;
+    viewport.classList.remove('is-dragging');
+    const threshold = Math.min(80, (viewport.offsetWidth || 300) * 0.15);
+    if (deltaX < -threshold) {
+      goTo(index + 1, true);
+    } else if (deltaX > threshold) {
+      goTo(index - 1, true);
+    } else {
+      goTo(index, true);
+    }
+    startAutoplay();
+  }
+
+  function handleMouseMove(e) { onDragMove(e.clientX); }
+  function handleMouseUp() {
+    window.removeEventListener('mousemove', handleMouseMove);
+    window.removeEventListener('mouseup', handleMouseUp);
+    onDragEnd();
+  }
+
+  viewport.addEventListener('mousedown', (e) => {
+    onDragStart(e.clientX);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+  });
+
+  viewport.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) onDragStart(e.touches[0].clientX);
+  }, { passive: true });
+  viewport.addEventListener('touchmove', (e) => {
+    if (dragging && e.touches.length === 1) onDragMove(e.touches[0].clientX);
+  }, { passive: true });
+  viewport.addEventListener('touchend', onDragEnd);
+
+  window.addEventListener('resize', updateHeight);
+
+  goTo(1, false);
+  requestAnimationFrame(updateHeight);
+  startAutoplay();
+})();
+</script>
+{% endif %}

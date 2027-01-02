@@ -54,83 +54,6 @@ class StudentWallet(models.Model):
             counterparty=counterparty
         )
 
-    def transfer_coins_to(self, recipient_user, amount, note=""):
-        """
-        Instant peer-to-peer coin transfer without requiring admin approval.
-        Atomically transfers coins from sender to recipient, and routes the
-        applicable platform transfer fee to the System Wallet Treasury.
-        """
-        from django.db import transaction
-        if amount <= 0:
-            raise ValueError("Transfer amount must be at least 1 coin.")
-        if recipient_user == self.user:
-            raise ValueError("You cannot transfer coins to your own account.")
-
-        system_wallet = SystemWallet.get_instance()
-        fee = system_wallet.calculate_transfer_fee(amount)
-        total_required = amount + fee
-
-        if not self.can_afford(total_required):
-            raise ValueError(
-                f"Insufficient coin balance! Transferring {amount} coins requires a {fee} coin network fee "
-                f"(Total: {total_required} coins). You currently have {self.coins} coins."
-            )
-
-        with transaction.atomic():
-            recipient_wallet, _ = StudentWallet.objects.select_for_update().get_or_create(user=recipient_user)
-            sender_wallet = StudentWallet.objects.select_for_update().get(id=self.id)
-            if not sender_wallet.can_afford(total_required):
-                raise ValueError(
-                    f"Insufficient coin balance! Total required is {total_required} coins (Amount: {amount} + Fee: {fee}). "
-                    f"You have {sender_wallet.coins} coins."
-                )
-
-            # Deduct amount + fee from sender
-            sender_wallet.coins -= total_required
-            sender_wallet.save()
-
-            # Credit recipient with amount
-            recipient_wallet.coins += amount
-            recipient_wallet.save()
-
-            # Credit System Wallet Treasury with fee
-            system_wallet.collect_fee(
-                amount=fee,
-                description=f"P2P Transfer Fee: {amount} coins sent from {self.user.email} to {recipient_user.email}",
-                source_user=self.user
-            )
-
-            sender_desc = f"Transfer to {recipient_user.full_name or recipient_user.email} (Fee: {fee} coins)"
-            if note:
-                sender_desc += f" [Note: {note}]"
-
-            recipient_desc = f"Transfer from {self.user.full_name or self.user.email}"
-            if note:
-                recipient_desc += f" [Note: {note}]"
-
-            tx_sender = CoinTransaction.objects.create(
-                wallet=sender_wallet,
-                amount=-total_required,
-                transaction_type='TRANSFER_SENT',
-                description=sender_desc,
-                counterparty=recipient_user,
-                created_by=self.user
-            )
-
-            tx_recipient = CoinTransaction.objects.create(
-                wallet=recipient_wallet,
-                amount=amount,
-                transaction_type='TRANSFER_RECEIVED',
-                description=recipient_desc,
-                counterparty=self.user,
-                created_by=self.user
-            )
-
-            # Sync current in-memory balance
-            self.coins = sender_wallet.coins
-
-            return tx_sender, tx_recipient
-
 
 # CoinWallet alias for general wallet references across students, tutors, and staff
 CoinWallet = StudentWallet
@@ -209,13 +132,6 @@ class SystemWallet(models.Model):
             'min_cashout_coins': 50,
         })
         return obj
-
-    def calculate_transfer_fee(self, amount):
-        fee = self.transfer_fee_coins
-        if self.transfer_fee_percentage > 0:
-            pct_fee = int(round(amount * (float(self.transfer_fee_percentage) / 100.0)))
-            fee = max(fee, pct_fee)
-        return fee
 
     def deduct_for_purchase(self, buyer_wallet, amount, description, admin_user=None):
         """

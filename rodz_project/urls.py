@@ -2,9 +2,11 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from django.views.generic import RedirectView
 from content_hub import views as content_views
 
 urlpatterns = [
+    path('favicon.ico', RedirectView.as_view(url=f"{settings.STATIC_URL}assets/favicon.ico", permanent=True)),
     path('admin/', admin.site.urls),
     path('', content_views.home_view, name='home'),
     path('about/', content_views.about_view, name='about'),

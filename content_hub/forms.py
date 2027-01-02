@@ -169,33 +169,29 @@ class AboutContentForm(forms.ModelForm):
     class Meta:
         model = AboutContent
         fields = [
-            'eyebrow',
-            'heading',
-            'subheading',
-            'story_title',
-            'story_paragraph_1',
-            'story_paragraph_2',
-            'pillars_title',
-            'pillars_content',
+            'body_html',
             'stat_students',
             'stat_pass_rate',
             'stat_papers',
             'stat_hours',
         ]
         widgets = {
-            'eyebrow': forms.TextInput(attrs={'class': 'form-input'}),
-            'heading': forms.TextInput(attrs={'class': 'form-input'}),
-            'subheading': forms.TextInput(attrs={'class': 'form-input'}),
-            'story_title': forms.TextInput(attrs={'class': 'form-input'}),
-            'story_paragraph_1': forms.Textarea(attrs={'class': 'form-input', 'rows': 4}),
-            'story_paragraph_2': forms.Textarea(attrs={'class': 'form-input', 'rows': 4}),
-            'pillars_title': forms.TextInput(attrs={'class': 'form-input'}),
-            'pillars_content': forms.Textarea(attrs={'class': 'form-input', 'rows': 5, 'placeholder': 'Enter core pillars (one per line)...'}),
+            'body_html': forms.Textarea(attrs={'class': 'form-input', 'rows': 12}),
             'stat_students': forms.TextInput(attrs={'class': 'form-input'}),
             'stat_pass_rate': forms.TextInput(attrs={'class': 'form-input'}),
             'stat_papers': forms.TextInput(attrs={'class': 'form-input'}),
             'stat_hours': forms.TextInput(attrs={'class': 'form-input'}),
         }
+
+    def clean_body_html(self):
+        import re
+        html = (self.cleaned_data.get('body_html') or '').strip()
+        # Strip script/iframe/object/embed tags and inline event handlers
+        html = re.sub(r'<\s*(script|iframe|object|embed|style)[^>]*>.*?<\s*/\s*\1\s*>', '', html, flags=re.I | re.S)
+        html = re.sub(r'<\s*(script|iframe|object|embed)[^>]*/?\s*>', '', html, flags=re.I)
+        html = re.sub(r'\son[a-z]+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)', '', html, flags=re.I)
+        html = re.sub(r'javascript\s*:', '', html, flags=re.I)
+        return html
 
 
 class ContactInfoForm(forms.ModelForm):
@@ -214,6 +210,7 @@ class ContactInfoForm(forms.ModelForm):
             'instagram_url',
             'linkedin_url',
             'youtube_url',
+            'tiktok_url',
         ]
         widgets = {
             'phone_number': forms.TextInput(attrs={'class': 'form-input'}),
@@ -224,10 +221,11 @@ class ContactInfoForm(forms.ModelForm):
             'operating_hours': forms.TextInput(attrs={'class': 'form-input'}),
             'whatsapp_community_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://whatsapp.com/channel/0029Vb9CGJCIN9iuZUiiUT3g'}),
             'contact_notice': forms.Textarea(attrs={'class': 'form-input', 'rows': 3}),
-            'facebook_url': forms.URLInput(attrs={'class': 'form-input'}),
-            'instagram_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://www.instagram.com/rodztutoring?hvrq=MXM4bDdobDVzcnRm'}),
+            'facebook_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://web.facebook.com/profile.php?id=61559721685633'}),
+            'instagram_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://www.instagram.com/rodztutoring/'}),
             'linkedin_url': forms.URLInput(attrs={'class': 'form-input'}),
             'youtube_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://www.youtube.com/@RODZTUTORING'}),
+            'tiktok_url': forms.URLInput(attrs={'class': 'form-input', 'placeholder': 'https://www.tiktok.com/@rodztutoring'}),
         }
 
 
@@ -255,5 +253,21 @@ class HowToStepForm(forms.ModelForm):
             'call_to_action_text': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Enrol Now'}),
             'call_to_action_url': forms.TextInput(attrs={'class': 'form-input', 'placeholder': '/accounts/register/'}),
             'order': forms.NumberInput(attrs={'class': 'form-input', 'min': 1}),
+        }
+
+
+from .models import Testimonial
+
+
+class TestimonialForm(forms.ModelForm):
+    class Meta:
+        model = Testimonial
+        fields = ['quote', 'author_name', 'author_role', 'order', 'is_visible']
+        widgets = {
+            'quote': forms.Textarea(attrs={'class': 'form-input', 'rows': 3, 'placeholder': 'Write the parent or student testimonial...'}),
+            'author_name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Optional e.g. Mrs. Mokoena'}),
+            'author_role': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Optional e.g. Grade 12 CAPS Parent'}),
+            'order': forms.NumberInput(attrs={'class': 'form-input', 'min': 0}),
+            'is_visible': forms.CheckboxInput(attrs={'style': 'width: 16px; height: 16px;'}),
         }
 

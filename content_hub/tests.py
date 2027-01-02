@@ -381,7 +381,7 @@ class SiteContentCMSTestCase(TestCase):
     def test_about_page_renders_from_db(self):
         from content_hub.models import AboutContent
         about = AboutContent.get_solo()
-        about.heading = "CUSTOM DB ACADEMIC EXCELLENCE"
+        about.body_html = "<h2>CUSTOM DB ACADEMIC EXCELLENCE</h2><p>Rich text body.</p>"
         about.stat_students = "999+"
         about.save()
 
@@ -467,19 +467,12 @@ class SiteContentCMSTestCase(TestCase):
         admin_resp = self.client.get(cms_url)
         self.assertEqual(admin_resp.status_code, 200)
 
-        # 1. AJAX Save About
+        # 1. AJAX Save About (single rich text input + Key Achievement Statistics)
         save_about_resp = self.client.post(
             cms_url,
             {
                 'action': 'save_about',
-                'eyebrow': 'UPDATED EYEBROW',
-                'heading': 'NEW HEADLINE',
-                'subheading': 'New subhead',
-                'story_title': 'New Story',
-                'story_paragraph_1': 'Paragraph 1 test',
-                'story_paragraph_2': 'Paragraph 2 test',
-                'pillars_title': 'Pillars Title',
-                'pillars_content': 'Pillar 1: Details\nPillar 2: More details',
+                'body_html': '<h2>NEW HEADLINE</h2><p>Rich <strong>formatted</strong> content.</p><script>alert(1)</script>',
                 'stat_students': '750+',
                 'stat_pass_rate': '98%',
                 'stat_papers': '1500+',
@@ -490,7 +483,8 @@ class SiteContentCMSTestCase(TestCase):
         self.assertEqual(save_about_resp.status_code, 200)
         self.assertEqual(save_about_resp.json()['status'], 'success')
         about = AboutContent.get_solo()
-        self.assertEqual(about.heading, 'NEW HEADLINE')
+        self.assertIn('<h2>NEW HEADLINE</h2>', about.body_html)
+        self.assertNotIn('<script>', about.body_html)
         self.assertEqual(about.stat_students, '750+')
 
         # 2. AJAX Save Contact
@@ -820,8 +814,8 @@ class TermsAndConditionsTestCase(TestCase):
         self.assertContains(response, 'Terms of Service')
         self.assertContains(response, 'Section 1: Nature of Rodz Study Coins')
         self.assertContains(response, 'Section 2: Dynamic Pricing')
-        self.assertContains(response, 'Section 3: Peer Transfers')
-        self.assertContains(response, 'Section 4: Course Creator Revenue')
+        self.assertNotContains(response, 'Peer Transfers')
+        self.assertContains(response, 'Section 3: Course Creator Revenue')
 
     def test_admin_update_terms_content(self):
         self.client.login(email='admin_terms@example.com', password='AdminPassword123!')
@@ -833,7 +827,6 @@ class TermsAndConditionsTestCase(TestCase):
             'intro_notice': 'Notice of updated fee and treasury structure.',
             'coin_policy': 'Coins are non-refundable utility tokens.',
             'pricing_policy': 'Prices can be adjusted by admins at any time.',
-            'transfer_charges_policy': 'Transfer charges support system stability.',
             'creator_earnings_policy': 'Course creators earn when courses unlock.',
             'content_licensing_policy': 'Digital rights strictly protected.',
             'refund_policy': 'Refunds subject to admin review.',
@@ -1117,7 +1110,13 @@ class SeedCommandTest(TestCase):
                 ]
                 first_counts = {cls.__name__: cls.objects.count() for cls in model_classes}
                 for name, count in first_counts.items():
-                    min_count = 4 if name == 'CoinBundle' else (3 if name == 'PaymentMethod' else (6 if name == 'Curriculum' else 10))
+                    min_count = (
+                        4 if name == 'CoinBundle'
+                        else 3 if name == 'PaymentMethod'
+                        else 6 if name == 'Curriculum'
+                        else 9 if name == 'HowToGuide'
+                        else 10
+                    )
                     self.assertGreaterEqual(count, min_count, f"Expected >= {min_count} records for {name}, got {count}")
 
                 # Verify singletons exist cleanly
@@ -1206,6 +1205,74 @@ class SeedCommandTest(TestCase):
         self.assertFalse(legacy_cambridge.is_active)
         self.assertEqual(legacy_item.curriculum_ref, legacy_ieb)
         self.assertEqual(legacy_item.subject.slug, 'pure-mathematics')
+
+
+class TestimonialsTestCase(TestCase):
+    def setUp(self):
+        self.admin = CustomUser.objects.create_user(
+            email='admin_testimonials@example.com',
+            password='AdminPassword123!',
+            is_admin_role=True,
+            is_staff=True,
+        )
+
+    def test_admin_can_add_edit_hide_and_delete_testimonials(self):
+        from content_hub.models import Testimonial
+        self.client.login(email='admin_testimonials@example.com', password='AdminPassword123!')
+        cms_url = reverse('content_hub:admin_site_content')
+
+        # 1. Add testimonial
+        res_add = self.client.post(cms_url, {
+            'action': 'save_testimonial',
+            'quote': 'Rodz Tutoring helped my daughter get 88% in Maths!',
+            'author_name': 'Mrs. Ndlovu',
+            'author_role': 'Grade 12 Parent',
+            'order': '1',
+            'is_visible': 'on',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res_add.status_code, 200)
+        t_id = res_add.json()['testimonial']['id']
+
+        # Visible on home page and about page
+        home_res = self.client.get(reverse('home'))
+        self.assertContains(home_res, 'Rodz Tutoring helped my daughter get 88% in Maths!')
+        self.assertContains(home_res, 'Mrs. Ndlovu')
+        about_res = self.client.get(reverse('about'))
+        self.assertContains(about_res, 'Rodz Tutoring helped my daughter get 88% in Maths!')
+
+        # 2. Edit testimonial
+        res_edit = self.client.post(cms_url, {
+            'action': 'save_testimonial',
+            'testimonial_id': str(t_id),
+            'quote': 'Updated: 92% in Matric Pure Maths!',
+            'author_name': 'Mrs. Ndlovu',
+            'author_role': 'IEB Parent',
+            'order': '1',
+            'is_visible': 'on',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res_edit.status_code, 200)
+        home_res = self.client.get(reverse('home'))
+        self.assertContains(home_res, 'Updated: 92% in Matric Pure Maths!')
+
+        # 3. Hide testimonial via toggle
+        res_hide = self.client.post(cms_url, {
+            'action': 'toggle_testimonial',
+            'testimonial_id': str(t_id),
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res_hide.status_code, 200)
+        self.assertFalse(res_hide.json()['is_visible'])
+
+        # Hidden testimonial is NOT rendered on home page
+        home_res = self.client.get(reverse('home'))
+        self.assertNotContains(home_res, 'Updated: 92% in Matric Pure Maths!')
+
+        # 4. Delete testimonial
+        res_del = self.client.post(cms_url, {
+            'action': 'delete_testimonial',
+            'testimonial_id': str(t_id),
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res_del.status_code, 200)
+        self.assertFalse(Testimonial.objects.filter(id=t_id).exists())
 
 
 

@@ -540,27 +540,6 @@ class EmailNotificationTestCase(TestCase):
             finally:
                 env_manager.ENV_PATH = orig_path
 
-    def test_coin_transfer_sends_emails_to_both_parties(self):
-        from django.core import mail
-        from wallet.models import StudentWallet
-
-        sender = CustomUser.objects.create_user(email='sender@example.com', password='Password123!', full_name='Sender')
-        recipient = CustomUser.objects.create_user(email='receiver@example.com', password='Password123!', full_name='Receiver')
-        sender_wallet, _ = StudentWallet.objects.get_or_create(user=sender)
-        sender_wallet.coins = 100
-        sender_wallet.save()
-
-        self.client.login(email=sender.email, password='Password123!')
-        mail.outbox.clear()
-        res = self.client.post('/wallet/transfer/', {
-            'recipient': recipient.email,
-            'amount': '20',
-            'note': 'Study pack share',
-        }, follow=True)
-        self.assertEqual(res.status_code, 200)
-        self.assertTrue(any(sender.email in m.to for m in mail.outbox))
-        self.assertTrue(any(recipient.email in m.to for m in mail.outbox))
-
     def test_guardian_details_saved_on_registration_and_profile_update(self):
         res = self.client.post('/accounts/register/', {
             'full_name': 'Learner With Guardian',

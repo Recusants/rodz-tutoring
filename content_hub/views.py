@@ -10,10 +10,10 @@ from django.db.models import Q, Case, When, Value, IntegerField
 from django.utils import timezone
 from .models import (
     Subject, ContentItem, Curriculum, Course, 
-    AboutContent, ContactInfo, HowToGuide, HowToStep, TermsContent
+    AboutContent, ContactInfo, HowToGuide, HowToStep, TermsContent, Testimonial
 )
 from .forms import (
-    TutorCourseCreateForm, ContentItemUploadForm, AboutContentForm, ContactInfoForm, HowToStepForm
+    TutorCourseCreateForm, ContentItemUploadForm, AboutContentForm, ContactInfoForm, HowToStepForm, TestimonialForm
 )
 from wallet.models import ContentUnlock, StudentWallet, CourseUnlock
 import logging
@@ -35,11 +35,14 @@ def home_view(request):
         user_unlocked_ids = {u.content_item_id for u in active_unlocks}
         my_unlocked_items = [u.content_item for u in active_unlocks]
 
+    testimonials = Testimonial.objects.filter(is_visible=True)
+
     return render(request, 'content_hub/home.html', {
         'subjects': subjects,
         'featured_resources': featured_resources,
         'my_unlocked_items': my_unlocked_items,
         'user_unlocked_ids': user_unlocked_ids,
+        'testimonials': testimonials,
     })
 
 
@@ -54,9 +57,12 @@ def about_view(request):
         else:
             parsed_pillars.append({'title': '', 'desc': line.strip()})
 
+    testimonials = Testimonial.objects.filter(is_visible=True)
+
     return render(request, 'content_hub/about.html', {
         'about': about,
         'pillars': parsed_pillars,
+        'testimonials': testimonials,
     })
 
 
@@ -230,7 +236,6 @@ def admin_site_content_view(request):
             terms_obj.intro_notice = request.POST.get('intro_notice', terms_obj.intro_notice).strip()
             terms_obj.coin_policy = request.POST.get('coin_policy', terms_obj.coin_policy).strip()
             terms_obj.pricing_policy = request.POST.get('pricing_policy', terms_obj.pricing_policy).strip()
-            terms_obj.transfer_charges_policy = request.POST.get('transfer_charges_policy', terms_obj.transfer_charges_policy).strip()
             terms_obj.creator_earnings_policy = request.POST.get('creator_earnings_policy', terms_obj.creator_earnings_policy).strip()
             terms_obj.content_licensing_policy = request.POST.get('content_licensing_policy', terms_obj.content_licensing_policy).strip()
             terms_obj.refund_policy = request.POST.get('refund_policy', terms_obj.refund_policy).strip()
@@ -241,10 +246,86 @@ def admin_site_content_view(request):
             messages.success(request, msg)
             return redirect('content_hub:admin_site_content')
 
+        elif action == 'save_testimonial':
+            t_id = request.POST.get('testimonial_id', '').strip()
+            t_instance = get_object_or_404(Testimonial, id=t_id) if t_id else None
+            quote = request.POST.get('quote', '').strip()
+            author_name = request.POST.get('author_name', '').strip()
+            author_role = request.POST.get('author_role', '').strip()
+            is_visible = request.POST.get('is_visible') in ('on', 'true', '1', 'True')
+            try:
+                order = max(0, int(request.POST.get('order', '0').strip() or '0'))
+            except ValueError:
+                order = 0
+
+            if not quote:
+                msg = "Please enter a testimonial quote."
+                if is_ajax:
+                    return JsonResponse({'status': 'error', 'message': msg}, status=400)
+                messages.error(request, msg)
+                return redirect('content_hub:admin_site_content')
+
+            if t_instance is None:
+                t_instance = Testimonial.objects.create(
+                    quote=quote,
+                    author_name=author_name,
+                    author_role=author_role,
+                    order=order,
+                    is_visible=is_visible,
+                )
+                msg = "Testimonial added successfully!"
+            else:
+                t_instance.quote = quote
+                t_instance.author_name = author_name
+                t_instance.author_role = author_role
+                t_instance.order = order
+                t_instance.is_visible = is_visible
+                t_instance.save()
+                msg = "Testimonial updated successfully!"
+
+            if is_ajax:
+                return JsonResponse({
+                    'status': 'success',
+                    'message': msg,
+                    'testimonial': {
+                        'id': t_instance.id,
+                        'quote': t_instance.quote,
+                        'author_name': t_instance.author_name,
+                        'author_role': t_instance.author_role,
+                        'order': t_instance.order,
+                        'is_visible': t_instance.is_visible,
+                    },
+                })
+            messages.success(request, msg)
+            return redirect('content_hub:admin_site_content')
+
+        elif action == 'toggle_testimonial':
+            t_id = request.POST.get('testimonial_id', '').strip()
+            t_obj = get_object_or_404(Testimonial, id=t_id)
+            t_obj.is_visible = not t_obj.is_visible
+            t_obj.save(update_fields=['is_visible', 'updated_at'])
+            state_label = 'visible' if t_obj.is_visible else 'hidden'
+            msg = f"Testimonial is now {state_label}."
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg, 'is_visible': t_obj.is_visible})
+            messages.info(request, msg)
+            return redirect('content_hub:admin_site_content')
+
+        elif action == 'delete_testimonial':
+            t_id = request.POST.get('testimonial_id', '').strip()
+            t_obj = get_object_or_404(Testimonial, id=t_id)
+            t_obj.delete()
+            msg = "Testimonial deleted successfully."
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg})
+            messages.info(request, msg)
+            return redirect('content_hub:admin_site_content')
+
     about_form = AboutContentForm(instance=about_obj)
     contact_form = ContactInfoForm(instance=contact_obj)
     step_form = HowToStepForm(initial={'guide': guide_obj, 'step_number': steps.count() + 1, 'order': steps.count() + 1})
     terms_obj = TermsContent.get_solo()
+    testimonials = Testimonial.objects.all()
 
     return render(request, 'accounts/admin_site_content.html', {
         'about_obj': about_obj,
@@ -252,6 +333,7 @@ def admin_site_content_view(request):
         'guide_obj': guide_obj,
         'steps': steps,
         'terms_obj': terms_obj,
+        'testimonials': testimonials,
         'about_form': about_form,
         'contact_form': contact_form,
         'step_form': step_form,
