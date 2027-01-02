@@ -23,16 +23,23 @@
   .video-toolbar {
     background: #1e293b;
     border-bottom: 1px solid #334155;
-    padding: 14px 5%;
+    padding: 6px 16px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 15px;
+    gap: 8px;
     position: sticky;
     top: 84px;
     z-index: 90;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  }
+  body.admin-mode-ui .video-viewer-wrapper {
+    margin: -16px -22px -28px;
+    min-height: calc(100vh - 96px);
+  }
+  body.admin-mode-ui .video-toolbar {
+    top: -16px;
   }
 
   .video-stage {

@@ -497,6 +497,31 @@ class WalletTestCase(TestCase):
         self.assertEqual(res_del.status_code, 200)
         self.assertFalse(CoinBundle.objects.filter(id=bundle.id).exists())
 
+    def test_tutor_cannot_create_token_bundles(self):
+        """Tutors must never be able to view or create coin/token bundles."""
+        tutor = CustomUser.objects.create_user(
+            email='tutor_no_bundle@example.com',
+            password='Password123!',
+            is_tutor=True,
+            tutor_status='APPROVED',
+        )
+        self.client.login(email='tutor_no_bundle@example.com', password='Password123!')
+        url = reverse('wallet:admin_pricing')
+
+        # GET forbidden
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+        # POST create_bundle forbidden
+        before_count = CoinBundle.objects.count()
+        res = self.client.post(url, {
+            'action': 'create_bundle',
+            'name': 'Unauthorized Tutor Pack',
+            'coins': '100',
+            'price_zar': '50.00',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(CoinBundle.objects.count(), before_count)
+
     def test_sell_coins_view(self):
         """User sells coins and receives fiat cashout payout."""
         wallet = StudentWallet.objects.get(user=self.user)
@@ -513,7 +538,8 @@ class WalletTestCase(TestCase):
         # GET view
         get_res = self.client.get(url)
         self.assertEqual(get_res.status_code, 200)
-        self.assertContains(get_res, 'SELL STUDY COINS & REQUEST PAYOUT')
+        self.assertContains(get_res, 'Sell / Cash-Out Coins')
+        self.assertContains(get_res, 'Request Cash-Out')
 
         # POST sell
         post_res = self.client.post(url, {

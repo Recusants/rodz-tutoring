@@ -2,6 +2,7 @@ from django.conf import settings
 from django.core.mail import EmailMessage
 from accounts.emails import send_course_submitted_emails, send_course_decision_email
 from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse, HttpResponseForbidden, Http404, JsonResponse, FileResponse
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 def home_view(request):
     subjects = Subject.objects.all()[:8]
-    featured_resources = ContentItem.objects.select_related('subject')[:8]
+    featured_resources = ContentItem.objects.filter(is_visible=True).select_related('subject')[:8]
     
     my_unlocked_items = []
     user_unlocked_ids = set()
@@ -361,7 +362,7 @@ def catalog_view(request):
     content_type = request.GET.get('type', '')
     pricing = request.GET.get('pricing', '')
 
-    items = ContentItem.objects.select_related('subject', 'curriculum_ref').all()
+    items = ContentItem.objects.filter(is_visible=True).select_related('subject', 'curriculum_ref')
 
     if query:
         items = items.filter(Q(title__icontains=query) | Q(description__icontains=query) | Q(subject__name__icontains=query))
@@ -499,12 +500,16 @@ def tutor_course_create_view(request):
 
     wallet, _ = StudentWallet.objects.get_or_create(user=user)
     tutor_coins = wallet.coins
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
 
     if request.method == 'POST':
         form = TutorCourseCreateForm(request.POST)
         if form.is_valid():
             if not wallet.can_afford(50):
-                messages.error(request, f"Insufficient coins! You need 50 coins to publish a course for admin review, but only have {wallet.coins} coins.")
+                msg = f"Insufficient coins! You need 50 coins to publish a course for admin review, but only have {wallet.coins} coins."
+                if is_ajax:
+                    return JsonResponse({'status': 'error', 'message': msg}, status=400)
+                messages.error(request, msg)
                 return redirect('wallet:buy_coins')
 
             course = form.save(commit=False)
@@ -518,20 +523,28 @@ def tutor_course_create_view(request):
             wallet.debit_coins(50, description=f"Course Publishing Submission: {course.title}", transaction_type='COURSE_FEE')
             send_course_submitted_emails(course, request=request)
 
-            messages.success(
-                request,
-                f"🎉 Course '{course.title}' submitted successfully! 50 coins have been deposited. "
+            msg = (
+                f"Course '{course.title}' submitted successfully! 50 coins have been deposited. "
                 f"Our admin team will review your bundled materials before publishing live."
             )
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg, 'course_slug': course.slug})
+            messages.success(request, f"🎉 {msg}")
             return redirect('accounts:dashboard')
         else:
+            if is_ajax:
+                first_err = next(iter(form.errors.values()))[0] if form.errors else "Please review the errors in the course form."
+                return JsonResponse({'status': 'error', 'message': str(first_err), 'errors': form.errors}, status=400)
             messages.error(request, "Please review the errors in the course form below.")
     else:
         form = TutorCourseCreateForm()
 
+    my_courses = Course.objects.filter(creator=user).select_related('subject').prefetch_related('items').order_by('-created_at')
+
     return render(request, 'content_hub/tutor_course_create.html', {
         'form': form,
         'tutor_coins': tutor_coins,
+        'my_courses': my_courses,
     })
 
 
@@ -609,7 +622,7 @@ def admin_course_approvals_view(request):
 
 def subject_view(request, slug):
     subject = get_object_or_404(Subject, slug=slug)
-    items = ContentItem.objects.filter(subject=subject).order_by('grade', '-created_at')
+    items = ContentItem.objects.filter(subject=subject, is_visible=True).order_by('grade', '-created_at')
 
     user_unlocked_ids = set()
     if request.user.is_authenticated:
@@ -810,35 +823,180 @@ def download_content_view(request, item_slug):
         raise Http404(f"Failed to prepare download: {e}")
 
 
+def _build_manage_resources_context(request, open_upload_modal=False):
+    type_filter = request.GET.get('type', 'ALL').strip().upper()
+    visibility_filter = request.GET.get('visibility', 'ALL').strip().upper()
+    subject_filter = request.GET.get('subject', '').strip()
+    query = request.GET.get('q', '').strip()
+    view_mode = request.GET.get('view', 'list').strip().lower()
+    if view_mode not in ('list', 'grid'):
+        view_mode = 'list'
+
+    all_items = ContentItem.objects.select_related('subject', 'curriculum_ref', 'deletion_requested_by').all()
+
+    counts = {
+        'all': all_items.count(),
+        'PDF': all_items.filter(content_type='PDF').count(),
+        'VIDEO': all_items.filter(content_type='VIDEO').count(),
+        'QUIZ': all_items.filter(content_type='QUIZ').count(),
+        'visible': all_items.filter(is_visible=True).count(),
+        'hidden': all_items.filter(is_visible=False).count(),
+        'pending_deletion': all_items.filter(deletion_requested=True).count(),
+    }
+
+    items = all_items
+    if type_filter in ('PDF', 'VIDEO', 'QUIZ'):
+        items = items.filter(content_type=type_filter)
+    if visibility_filter == 'VISIBLE':
+        items = items.filter(is_visible=True)
+    elif visibility_filter == 'HIDDEN':
+        items = items.filter(is_visible=False)
+    elif visibility_filter == 'PENDING_DELETE':
+        items = items.filter(deletion_requested=True)
+    if subject_filter:
+        items = items.filter(subject__slug=subject_filter)
+    if query:
+        items = items.filter(
+            Q(title__icontains=query)
+            | Q(description__icontains=query)
+            | Q(subject__name__icontains=query)
+            | Q(grade__icontains=query)
+            | Q(curriculum__icontains=query)
+        )
+
+    user = request.user
+    is_admin_user = bool(user.is_admin_role or user.is_staff or user.is_superuser)
+
+    return {
+        'items': items,
+        'subjects': Subject.objects.all(),
+        'counts': counts,
+        'type_filter': type_filter,
+        'visibility_filter': visibility_filter,
+        'subject_filter': subject_filter,
+        'query': query,
+        'view_mode': view_mode,
+        'upload_form': ContentItemUploadForm(),
+        'open_upload_modal': open_upload_modal or request.GET.get('upload') == '1',
+        'is_admin_user': is_admin_user,
+    }
+
+
 @login_required
 def upload_resource_view(request):
     """
-    Allows approved tutors and staff to upload content items with explicit allow_download control.
+    Unified Uploaded Items + Upload Modal endpoint.
+    GET renders the unified Uploaded Items page with the Upload modal open.
+    POST creates a new ContentItem (supports AJAX JSON + standard POST).
     """
     user = request.user
     if not (user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser):
         messages.error(request, "Only verified Tutors and Admins can upload study resources.")
         return redirect('accounts:dashboard')
 
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
+
     if request.method == 'POST':
         form = ContentItemUploadForm(request.POST, request.FILES)
         if form.is_valid():
             item = form.save()
-            messages.success(request, f"✓ Resource '{item.title}' has been successfully uploaded and published!")
-            return redirect('content_hub:catalog')
+            msg = f"Resource '{item.title}' has been uploaded and published!"
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg, 'slug': item.slug})
+            messages.success(request, f"✓ {msg}")
+            return redirect('content_hub:manage_resources')
         else:
+            if is_ajax:
+                first_err = next(iter(form.errors.values()))[0] if form.errors else "Please correct the form errors."
+                return JsonResponse({'status': 'error', 'message': str(first_err), 'errors': form.errors}, status=400)
             messages.error(request, "Please correct the errors in the upload form below.")
-    else:
-        form = ContentItemUploadForm()
 
-    return render(request, 'content_hub/upload_resource.html', {'form': form})
+    return render(request, 'content_hub/manage_resources.html', _build_manage_resources_context(request, open_upload_modal=True))
+
+
+@login_required
+def manage_resources_view(request):
+    """
+    Unified Admin & Tutor management view for all uploaded items (PDFs, Videos, Quizzes)
+    with filtering by type, visibility, subject, search query, List/Grid layout, and Upload/Edit modal.
+    """
+    user = request.user
+    if not (user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser):
+        return HttpResponseForbidden("Only Tutors and Admins can manage uploaded resources.")
+
+    return render(request, 'content_hub/manage_resources.html', _build_manage_resources_context(request))
+
+
+@login_required
+def edit_resource_view(request, item_slug):
+    """
+    Allows verified Tutors and Admins to update an uploaded ContentItem via AJAX modal or POST.
+    """
+    user = request.user
+    if not (user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser):
+        return HttpResponseForbidden("Only Tutors and Admins can edit study resources.")
+
+    item = get_object_or_404(ContentItem, slug=item_slug)
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
+
+    if request.method == 'POST':
+        form = ContentItemUploadForm(request.POST, request.FILES, instance=item)
+        if form.is_valid():
+            updated = form.save()
+            msg = f"Resource '{updated.title}' updated successfully!"
+            if is_ajax:
+                return JsonResponse({'status': 'success', 'message': msg, 'slug': updated.slug})
+            messages.success(request, f"✓ {msg}")
+            return redirect('content_hub:manage_resources')
+        else:
+            if is_ajax:
+                first_err = next(iter(form.errors.values()))[0] if form.errors else "Please correct the form errors."
+                return JsonResponse({'status': 'error', 'message': str(first_err), 'errors': form.errors}, status=400)
+            messages.error(request, "Please correct the errors below.")
+
+    return redirect(f"{reverse('content_hub:manage_resources')}?edit={item.slug}")
+
+
+@login_required
+@require_POST
+def toggle_resource_visibility_view(request, item_slug):
+    """
+    Toggles ContentItem.is_visible (Show / Hide in public Resource Hub).
+    """
+    user = request.user
+    if not (user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser):
+        return HttpResponseForbidden("Only Tutors and Admins can change resource visibility.")
+
+    item = get_object_or_404(ContentItem, slug=item_slug)
+    item.is_visible = not item.is_visible
+    item.save(update_fields=['is_visible', 'updated_at'])
+
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
+    state_label = 'visible' if item.is_visible else 'hidden'
+    msg = f"'{item.title}' is now {state_label}."
+
+    if is_ajax:
+        return JsonResponse({'status': 'success', 'is_visible': item.is_visible, 'message': msg})
+    messages.info(request, msg)
+    return redirect(request.POST.get('next') or 'content_hub:manage_resources')
+
+
+def _permanently_delete_content_item(item):
+    for file_field in (item.pdf_file, item.video_file):
+        if file_field and file_field.name:
+            try:
+                file_field.delete(save=False)
+            except Exception:
+                logger.warning("Could not delete stored file %s for ContentItem %s", file_field.name, item.slug)
+    item.delete()
 
 
 @login_required
 @require_POST
 def delete_resource_view(request, item_slug):
     """
-    Allows verified Tutors and Admins to delete uploaded study resources.
+    Admins/Staff delete study resources immediately.
+    Non-admin Tutors submit a deletion request that awaits Admin approval.
     """
     user = request.user
     if not (user.is_tutor or user.is_admin_role or user.is_staff or user.is_superuser):
@@ -846,16 +1004,70 @@ def delete_resource_view(request, item_slug):
 
     item = get_object_or_404(ContentItem, slug=item_slug)
     title = item.title
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
+    is_admin = bool(user.is_admin_role or user.is_staff or user.is_superuser)
 
-    for file_field in (item.pdf_file, item.video_file):
-        if file_field and file_field.name:
-            try:
-                file_field.delete(save=False)
-            except Exception:
-                logger.warning("Could not delete stored file %s for ContentItem %s", file_field.name, item.slug)
+    if is_admin:
+        _permanently_delete_content_item(item)
+        msg = f"Resource '{title}' has been permanently deleted."
+        if is_ajax:
+            return JsonResponse({'status': 'success', 'deleted': True, 'pending_approval': False, 'message': msg})
+        messages.success(request, f"✓ {msg}")
+        return redirect(request.POST.get('next') or 'content_hub:manage_resources')
 
-    item.delete()
-    messages.success(request, f"✓ Resource '{title}' has been deleted.")
-    return redirect('content_hub:catalog')
+    # Tutor without admin privileges -> queue for Admin approval
+    reason = request.POST.get('reason', '').strip()[:255]
+    item.deletion_requested = True
+    item.deletion_requested_by = user
+    item.deletion_requested_at = timezone.now()
+    item.deletion_reason = reason
+    item.save(update_fields=['deletion_requested', 'deletion_requested_by', 'deletion_requested_at', 'deletion_reason', 'updated_at'])
+
+    msg = f"Deletion request for '{title}' has been submitted and is awaiting admin approval."
+    if is_ajax:
+        return JsonResponse({'status': 'success', 'deleted': False, 'pending_approval': True, 'message': msg})
+    messages.info(request, msg)
+    return redirect(request.POST.get('next') or 'content_hub:manage_resources')
+
+
+@login_required
+@require_POST
+def review_resource_deletion_view(request, item_slug):
+    """
+    Admin-only endpoint to approve or reject a Tutor's pending resource deletion request.
+    """
+    user = request.user
+    if not (user.is_admin_role or user.is_staff or user.is_superuser):
+        return HttpResponseForbidden("Only Admins can approve or reject resource deletion requests.")
+
+    item = get_object_or_404(ContentItem, slug=item_slug)
+    title = item.title
+    decision = request.POST.get('decision', '').strip().lower()
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
+
+    if decision == 'approve':
+        _permanently_delete_content_item(item)
+        msg = f"Deletion approved — '{title}' has been permanently deleted."
+        if is_ajax:
+            return JsonResponse({'status': 'success', 'approved': True, 'message': msg})
+        messages.success(request, f"✓ {msg}")
+        return redirect('content_hub:manage_resources')
+
+    if decision == 'reject':
+        item.deletion_requested = False
+        item.deletion_requested_by = None
+        item.deletion_requested_at = None
+        item.deletion_reason = ''
+        item.save(update_fields=['deletion_requested', 'deletion_requested_by', 'deletion_requested_at', 'deletion_reason', 'updated_at'])
+        msg = f"Deletion request for '{title}' was rejected. Resource remains active."
+        if is_ajax:
+            return JsonResponse({'status': 'success', 'approved': False, 'message': msg})
+        messages.info(request, msg)
+        return redirect('content_hub:manage_resources')
+
+    if is_ajax:
+        return JsonResponse({'status': 'error', 'message': 'Invalid decision. Expected approve or reject.'}, status=400)
+    messages.error(request, "Invalid deletion review decision.")
+    return redirect('content_hub:manage_resources')
 
 

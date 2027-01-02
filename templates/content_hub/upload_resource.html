@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Upload Study Resource | Rodz Tutoring{% endblock %}
+{% block title %}{% if editing_item %}Edit Study Resource{% else %}Upload Study Resource{% endif %} | Rodz Tutoring{% endblock %}
 
 {% block content %}
 <section class="section" style="padding-top: 30px; max-width: 800px; margin: 0 auto;">
@@ -9,8 +9,8 @@
     <div class="eyebrow" style="color: var(--blue); font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; margin-bottom: 8px;">
       EDUCATOR VAULT
     </div>
-    <h2>UPLOAD STUDY RESOURCE</h2>
-    <p>Upload a new PDF past paper, worksheet, lesson notes, or video for students.</p>
+    <h2>{% if editing_item %}UPDATE STUDY RESOURCE{% else %}UPLOAD STUDY RESOURCE{% endif %}</h2>
+    <p>{% if editing_item %}Update details, visibility, pricing, or files for "{{ editing_item.title }}".{% else %}Upload a new PDF past paper, worksheet, lesson notes, or video for students.{% endif %}</p>
     <div class="bar"></div>
   </div>
 
@@ -71,6 +71,16 @@
 
         <div style="display: flex; flex-direction: column; gap: 14px;">
           <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+            {{ form.is_visible }}
+            <div>
+              <strong style="color: var(--blue); font-size: 14px;">Visible in Public Resource Hub</strong>
+              <div style="font-size: 12px; color: var(--muted); margin-top: 2px;">
+                Uncheck to hide this item from students while keeping it in your Uploaded Items list.
+              </div>
+            </div>
+          </label>
+
+          <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
             {{ form.is_free }}
             <div>
               <strong style="color: #15803d; font-size: 14px;">Make this a 100% Free Resource</strong>
@@ -128,9 +138,13 @@
       </div>
 
       <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 25px;">
-        <a href="{% url 'content_hub:catalog' %}" class="btn outline">Cancel</a>
+        <a href="{% url 'content_hub:manage_resources' %}" class="btn outline">Cancel</a>
         <button type="submit" class="btn primary" style="padding: 12px 28px;">
-          <i class="fa-solid fa-cloud-arrow-up"></i> UPLOAD & PUBLISH &rarr;
+          {% if editing_item %}
+            <i class="fa-solid fa-floppy-disk"></i> SAVE CHANGES
+          {% else %}
+            <i class="fa-solid fa-cloud-arrow-up"></i> UPLOAD &amp; PUBLISH &rarr;
+          {% endif %}
         </button>
       </div>
     </form>

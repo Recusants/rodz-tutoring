@@ -8,7 +8,7 @@ from django.db.models import Sum, Q
 from django.core.paginator import Paginator
 from urllib.parse import quote
 from decimal import Decimal
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseForbidden
 from .models import (
     StudentWallet, ContentUnlock, CourseUnlock, CoinTransaction, 
     CoinBundle, PaymentMethod, CoinPaymentRequest, CoinPriceChangeLog, CoinWallet, SystemWallet
@@ -543,15 +543,20 @@ def sell_coins_view(request):
     })
 
 
-@user_passes_test(is_admin_or_staff)
+@login_required
 def admin_coin_pricing_view(request):
     """
-    Comprehensive Admin control center:
-    1. Adjust platform financial settings (Currency Code, Currency Symbol, Transfer Fees, Cash-out Price).
-    2. Full Coin Bundle Editor (adjust Name, Coins, Price, Badge, Description, Order, Active/Inactive).
-    3. Create and delete coin bundles.
+    Comprehensive Admin control center (strictly Admin/Staff only — Tutors and Students are forbidden):
+    1. Adjust platform financial settings (Currency Code, Currency Symbol, Cash-out Price).
+    2. Full Coin/Token Bundle Editor (adjust Name, Coins, Price, Badge, Description, Order, Active/Inactive).
+    3. Create and delete coin/token bundles.
     4. View Central System Wallet Treasury reserves and price change audit logs.
     """
+    if not is_admin_or_staff(request.user):
+        if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1':
+            return JsonResponse({'status': 'error', 'success': False, 'message': 'Access Denied: Only Admins can manage coin/token bundles.'}, status=403)
+        return HttpResponseForbidden("Access Denied: Only Admins can manage coin/token bundles.")
+
     bundles = CoinBundle.objects.all().order_by('order', 'price_zar')
     system_wallet = SystemWallet.get_instance()
     is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'

@@ -524,5 +524,9 @@
       }
     });
   }
+
+  if (new URLSearchParams(window.location.search).get('create') === '1') {
+    window.addEventListener('DOMContentLoaded', openCreateUserModal);
+  }
 </script>
 {% endblock %}

@@ -50,7 +50,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
-<body{% if is_admin_ui %} class="admin-mode-ui"{% endif %}>
+<body{% if is_admin_ui or is_tutor_ui %} class="admin-mode-ui"{% endif %}>
 
 {% if is_admin_ui %}
   <!-- Full-Viewport Admin App Shell -->
@@ -120,6 +120,9 @@
           </a>
           <a href="{% url 'content_hub:admin_course_approvals' %}" class="admin-nav-item {% if url_name == 'admin_course_approvals' %}active{% endif %}" data-keywords="courses bundles lessons materials content publish approve reject review curriculum refund" title="Course Approvals">
             <i class="fa-solid fa-stamp"></i><span>Course Approvals</span>
+          </a>
+          <a href="{% url 'content_hub:manage_resources' %}" class="admin-nav-item {% if url_name == 'manage_resources' or url_name == 'edit_resource' or url_name == 'upload_resource' %}active{% endif %}" data-keywords="uploaded items resources pdf videos quizzes manage edit delete hide show grid list" title="Uploaded Items">
+            <i class="fa-solid fa-folder-open"></i><span>Uploaded Items</span>
           </a>
         </div>
 
@@ -204,6 +207,166 @@
                   <i class="fa-solid fa-shield-halved dropdown-icon"></i> Admin Console
                   <i class="fa-solid fa-check" style="color: #4f46e5; font-size: 11px; margin-left: auto;"></i>
                 </a>
+              </div>
+            </div>
+          {% endif %}
+
+          <a href="{% url 'accounts:profile' %}" class="admin-user-chip" title="My Profile">
+            <img src="{{ user.avatar_url }}" alt="{{ user.full_name|default:user.email }}" onerror="this.onerror=null;this.src='{% static 'assets/default-avatar.svg' %}';">
+            <span>{{ user.full_name|default:user.email|truncatechars:20 }}</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Independently Scrollable Main View Area -->
+      <main class="admin-app-main">
+{% elif is_tutor_ui %}
+  <!-- Full-Viewport Tutor App Shell -->
+  <div class="admin-app-shell" id="adminAppShell">
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('rodzAdminSidebarCollapsed') === '1' && window.innerWidth > 992) {
+            var sh = document.getElementById('adminAppShell');
+            sh.classList.add('sidebar-collapsed', 'sidebar-no-transition');
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () { sh.classList.remove('sidebar-no-transition'); });
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+
+    <!-- Collapsible & Scrollable Tutor Sidebar -->
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Tutor Navigation">
+      <div class="admin-sidebar-header">
+        <a href="{% url 'accounts:dashboard' %}" class="admin-brand-link" title="Rodz Tutor Hub">
+          <img src="{% static 'assets/rodz-logo.webp' %}" alt="Rodz Tutoring" class="admin-brand-logo">
+          <div class="admin-brand-text">
+            <strong>RODZ TUTOR</strong>
+            <span><span class="admin-live-dot" style="background: #22c55e;"></span> Teaching Hub</span>
+          </div>
+        </a>
+        <button type="button" class="admin-collapse-btn" id="adminSidebarCollapseBtn" title="Collapse / expand sidebar" aria-label="Toggle sidebar">
+          <i class="fa-solid fa-angles-left"></i>
+        </button>
+      </div>
+
+      <!-- Sidebar Quick Search -->
+      <div class="admin-sidebar-search">
+        <i class="fa-solid fa-magnifying-glass admin-search-icon" id="adminSearchIconBtn" title="Search tutor menu"></i>
+        <input
+          type="text"
+          id="adminSidebarSearch"
+          class="admin-search-input"
+          placeholder="Search menu... (e.g. course, coins)"
+          autocomplete="off"
+          aria-label="Search tutor navigation"
+        >
+        <button type="button" id="adminSidebarSearchClear" class="admin-search-clear" title="Clear search" aria-label="Clear search" style="display: none;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="admin-sidebar-nav" id="adminSidebarNav">
+        {% with url_name=request.resolver_match.url_name %}
+        <div class="admin-nav-group" data-group="overview">
+          <div class="admin-nav-group-label">Overview</div>
+          <a href="{% url 'accounts:dashboard' %}" class="admin-nav-item {% if url_name == 'dashboard' %}active{% endif %}" data-keywords="dashboard home hub overview tutor courses stats" title="Tutor Hub">
+            <i class="fa-solid fa-gauge-high"></i><span>Tutor Hub</span>
+          </a>
+        </div>
+
+        <div class="admin-nav-group" data-group="teaching">
+          <div class="admin-nav-group-label">Teaching &amp; Content</div>
+          <a href="{% url 'content_hub:manage_resources' %}" class="admin-nav-item {% if url_name == 'manage_resources' or url_name == 'edit_resource' or url_name == 'upload_resource' %}active{% endif %}" data-keywords="uploaded items upload resource pdf videos quizzes manage edit delete hide show grid list" title="Uploaded Items">
+            <i class="fa-solid fa-folder-open"></i><span>Uploaded Items</span>
+          </a>
+          <a href="{% url 'content_hub:tutor_course_create' %}" class="admin-nav-item {% if url_name == 'tutor_course_create' %}active{% endif %}" data-keywords="create course bundle package lessons publish" title="Course Bundles">
+            <i class="fa-solid fa-layer-group"></i><span>Course Bundles</span>
+          </a>
+          <a href="{% url 'content_hub:catalog' %}" class="admin-nav-item {% if url_name == 'catalog' or url_name == 'view_content' %}active{% endif %}" data-keywords="resource hub catalog browse lessons materials papers quizzes" title="Resource Hub">
+            <i class="fa-solid fa-book-open"></i><span>Resource Hub</span>
+          </a>
+        </div>
+
+        <div class="admin-nav-group" data-group="wallet">
+          <div class="admin-nav-group-label">Wallet &amp; Earnings</div>
+          <a href="{% url 'wallet:coin_history' %}" class="admin-nav-item {% if url_name == 'coin_history' or url_name == 'transactions' %}active{% endif %}" data-keywords="coin history ledger transactions earnings balance statements" title="Coin History">
+            <i class="fa-solid fa-clock-rotate-left"></i><span>Coin History</span>
+          </a>
+          <a href="{% url 'wallet:sell_coins' %}" class="admin-nav-item {% if url_name == 'sell_coins' %}active{% endif %}" data-keywords="sell cashout cash out redeem payout withdraw earnings coins" title="Sell / Cash-Out Coins">
+            <i class="fa-solid fa-money-bill-transfer"></i><span>Sell / Cash-Out Coins</span>
+          </a>
+          <a href="{% url 'wallet:buy_coins' %}" class="admin-nav-item {% if url_name == 'buy_coins' %}active{% endif %}" data-keywords="buy coins topup balance packs wallet" title="Buy Coins">
+            <i class="fa-solid fa-coins"></i><span>Buy Coins</span>
+          </a>
+        </div>
+
+        <div class="admin-nav-group" data-group="account">
+          <div class="admin-nav-group-label">Account</div>
+          <a href="{% url 'accounts:profile' %}" class="admin-nav-item {% if url_name == 'profile' %}active{% endif %}" data-keywords="profile account settings bio photo password tutor" title="Tutor Profile">
+            <i class="fa-solid fa-user"></i><span>Tutor Profile</span>
+          </a>
+        </div>
+        {% endwith %}
+
+        <div id="adminSidebarNoResults" class="admin-search-empty" style="display: none;">
+          <i class="fa-solid fa-magnifying-glass"></i> No matching options
+        </div>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <a href="{% url 'accounts:logout' %}" class="admin-nav-item admin-logout-item" title="Log Out">
+          <i class="fa-solid fa-right-from-bracket"></i><span>Log Out</span>
+        </a>
+      </div>
+    </aside>
+    <div id="adminSidebarTooltip" class="admin-sidebar-tooltip" role="tooltip" aria-hidden="true"></div>
+
+    <!-- Right Workspace: Topbar + Scrollable View Area + Fixed Footer -->
+    <div class="admin-app-workspace">
+      <header class="admin-app-topbar">
+        <div class="admin-topbar-left">
+          <button type="button" class="admin-mobile-menu-btn" id="adminMobileMenuBtn" aria-label="Open tutor menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="admin-mode-pill" style="background: #dcfce7; color: #166534; border-color: #bbf7d0;">
+            <span class="admin-live-dot" style="background: #22c55e;"></span> TUTOR MODE
+          </span>
+          <a href="{% url 'home' %}" class="admin-topbar-link" target="_blank" rel="noopener" title="Open public website in new tab">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> <span>Public Site</span>
+          </a>
+        </div>
+
+        <div class="admin-topbar-right">
+          <a href="{% url 'wallet:coin_history' %}" class="admin-topbar-link" style="background: #fefce8; border: 1px solid #fde68a; color: #854d0e; font-weight: 800;" title="Your Coin Balance">
+            <i class="fa-solid fa-coins" style="color: #eab308;"></i> <span>{{ user_coins }} Coins</span>
+          </a>
+
+          {% if has_multiple_roles %}
+            <div class="dropdown">
+              <button class="profile-btn" style="padding: 4px 10px; font-size: 11px; font-weight: 700; border-radius: 20px;" title="Switch operating mode">
+                <i class="fa-solid fa-chalkboard-user" style="color: #16a34a;"></i> Tutor Mode
+                <i class="fa-solid fa-chevron-down" style="font-size: 9px; color: var(--muted); margin-left: 2px;"></i>
+              </button>
+              <div class="dropdown-menu dropdown-right" style="min-width: 190px;">
+                <div class="dropdown-section-title">Switch Mode</div>
+                {% if 'student' in available_roles %}
+                  <a href="{% url 'accounts:switch_mode' 'student' %}" class="dropdown-item">
+                    <i class="fa-solid fa-user-graduate dropdown-icon"></i> Student View
+                  </a>
+                {% endif %}
+                <a href="{% url 'accounts:switch_mode' 'tutor' %}" class="dropdown-item">
+                  <i class="fa-solid fa-chalkboard-user dropdown-icon"></i> Tutor View
+                  <i class="fa-solid fa-check" style="color: #16a34a; font-size: 11px; margin-left: auto;"></i>
+                </a>
+                {% if 'admin' in available_roles %}
+                  <a href="{% url 'accounts:switch_mode' 'admin' %}" class="dropdown-item">
+                    <i class="fa-solid fa-shield-halved dropdown-icon"></i> Admin Console
+                  </a>
+                {% endif %}
               </div>
             </div>
           {% endif %}
@@ -478,6 +641,18 @@
         <div class="admin-footer-links">
           <a href="{% url 'accounts:system_settings' %}">System Settings</a>
           <a href="{% url 'wallet:coin_history' %}?view=all">Global Ledger</a>
+          <a href="{% url 'content_hub:terms' %}" target="_blank" rel="noopener">Terms</a>
+        </div>
+      </footer>
+    </div>
+  </div>
+{% elif is_tutor_ui %}
+      <!-- Compact Pinned Tutor Footer -->
+      <footer class="admin-app-footer">
+        <div>&copy; 2026 Rodz Tutoring &bull; Tutor Teaching Hub</div>
+        <div class="admin-footer-links">
+          <a href="{% url 'content_hub:catalog' %}">Resource Hub</a>
+          <a href="{% url 'wallet:coin_history' %}">Coin History</a>
           <a href="{% url 'content_hub:terms' %}" target="_blank" rel="noopener">Terms</a>
         </div>
       </footer>

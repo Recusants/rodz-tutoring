@@ -208,6 +208,7 @@ def profile_view(request):
     user = request.user
     profile_form = UserProfileForm(instance=user)
     password_form = StyledPasswordChangeForm(user=user)
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.POST.get('is_ajax') == '1'
 
     if request.method == 'POST':
         action = request.POST.get('action')
@@ -215,15 +216,27 @@ def profile_view(request):
             profile_form = UserProfileForm(request.POST, instance=user)
             if profile_form.is_valid():
                 profile_form.save()
-                messages.success(request, 'Your profile details have been successfully updated.')
+                msg = 'Your profile details have been successfully updated.'
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg})
+                messages.success(request, msg)
                 return redirect('accounts:profile')
+            elif is_ajax:
+                first_err = next(iter(profile_form.errors.values()))[0] if profile_form.errors else 'Please check your profile inputs.'
+                return JsonResponse({'status': 'error', 'message': str(first_err), 'errors': profile_form.errors}, status=400)
         elif action == 'change_password':
             password_form = StyledPasswordChangeForm(user=user, data=request.POST)
             if password_form.is_valid():
                 password_form.save()
                 update_session_auth_hash(request, password_form.user)
-                messages.success(request, 'Your password has been changed successfully!')
+                msg = 'Your password has been changed successfully!'
+                if is_ajax:
+                    return JsonResponse({'status': 'success', 'message': msg})
+                messages.success(request, msg)
                 return redirect('accounts:profile')
+            elif is_ajax:
+                first_err = next(iter(password_form.errors.values()))[0] if password_form.errors else 'Could not update password.'
+                return JsonResponse({'status': 'error', 'message': str(first_err), 'errors': password_form.errors}, status=400)
 
     return render(request, 'accounts/profile.html', {
         'user': user,
@@ -650,10 +663,11 @@ def admin_user_create_view(request):
         elif is_ajax:
             err_text = "; ".join([f"{k}: {', '.join(v)}" for k, v in form.errors.items()])
             return JsonResponse({'status': 'error', 'message': err_text or "Please check all required fields."}, status=400)
-    else:
-        form = AdminUserCreateForm()
+        messages.error(request, "Please check all required fields.")
+        return redirect('accounts:admin_user_list')
 
-    return render(request, 'accounts/admin_user_create.html', {'form': form})
+    from django.urls import reverse
+    return redirect(f"{reverse('accounts:admin_user_list')}?create=1")
 
 
 @user_passes_test(is_admin_or_staff)

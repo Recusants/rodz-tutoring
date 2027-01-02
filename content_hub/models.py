@@ -102,7 +102,18 @@ class ContentItem(models.Model):
         help_text="Name of SVG cover in static/assets/resource-covers/ (e.g. 'caps-g12-maths.svg')"
     )
 
-    # Monetization / Coins
+    # Monetization / Coins & Visibility
+    is_visible = models.BooleanField(default=True, help_text="Uncheck to hide this resource from the public Resource Hub")
+    deletion_requested = models.BooleanField(default=False, help_text="True when a tutor requested deletion awaiting admin approval")
+    deletion_requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='requested_content_deletions',
+    )
+    deletion_requested_at = models.DateTimeField(null=True, blank=True)
+    deletion_reason = models.CharField(max_length=255, blank=True, default='')
     is_free = models.BooleanField(default=False, help_text="If True, any student can view without spending coins")
     allow_download = models.BooleanField(default=False, help_text="Allow learners to download this file directly if the item is free.")
     coin_price = models.PositiveIntegerField(

@@ -92,6 +92,7 @@ def brand_context(request):
             or '/payment-requests/' in path
             or '/system-settings/' in path
         )
+        ctx['is_tutor_ui'] = (not ctx['is_admin_ui']) and bool(user.is_tutor) and active_mode == 'tutor'
     else:
         ctx['user_coins'] = 0
         ctx['user_unlocked_ids'] = set()
@@ -99,5 +100,6 @@ def brand_context(request):
         ctx['has_multiple_roles'] = False
         ctx['available_roles'] = []
         ctx['is_admin_ui'] = False
+        ctx['is_tutor_ui'] = False
 
     return ctx

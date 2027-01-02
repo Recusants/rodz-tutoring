@@ -1002,21 +1002,63 @@ startxref
                 f"Missing resource cover SVG asset: {filename}",
             )
 
-    def test_delete_resource_student_forbidden_and_tutor_allowed(self):
+    def test_delete_resource_student_forbidden_and_tutor_requires_admin_approval(self):
         from content_hub.models import ContentItem
         delete_url = reverse('content_hub:delete_resource', kwargs={'item_slug': self.free_downloadable.slug})
+        review_url = reverse('content_hub:review_resource_deletion', kwargs={'item_slug': self.free_downloadable.slug})
 
-        # Student cannot delete
+        # 1. Student cannot delete
         self.client.login(email='student_free@example.com', password='TestPassword123!')
         resp_student = self.client.post(delete_url)
         self.assertEqual(resp_student.status_code, 403)
         self.assertTrue(ContentItem.objects.filter(pk=self.free_downloadable.pk).exists())
 
-        # Tutor can delete
+        # 2. Non-admin Tutor deletion queues request awaiting Admin approval (does NOT delete yet)
         self.client.login(email='tutor_upload@example.com', password='TestPassword123!')
-        resp_tutor = self.client.post(delete_url)
-        self.assertEqual(resp_tutor.status_code, 302)
+        resp_tutor = self.client.post(delete_url, {'reason': 'Outdated syllabus'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(resp_tutor.status_code, 200)
+        self.assertFalse(resp_tutor.json()['deleted'])
+        self.assertTrue(resp_tutor.json()['pending_approval'])
+        self.free_downloadable.refresh_from_db()
+        self.assertTrue(self.free_downloadable.deletion_requested)
+        self.assertEqual(self.free_downloadable.deletion_reason, 'Outdated syllabus')
+
+        # 3. Non-admin Tutor cannot self-approve deletion
+        resp_self_approve = self.client.post(review_url, {'decision': 'approve'})
+        self.assertEqual(resp_self_approve.status_code, 403)
+        self.assertTrue(ContentItem.objects.filter(pk=self.free_downloadable.pk).exists())
+
+        # 4. Admin can reject deletion request (item stays active)
+        admin_user = CustomUser.objects.create_user(
+            email='admin_del_review@example.com',
+            password='TestPassword123!',
+            is_admin_role=True,
+            is_staff=True,
+        )
+        self.client.login(email='admin_del_review@example.com', password='TestPassword123!')
+        resp_reject = self.client.post(review_url, {'decision': 'reject', 'is_ajax': '1'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(resp_reject.status_code, 200)
+        self.free_downloadable.refresh_from_db()
+        self.assertFalse(self.free_downloadable.deletion_requested)
+
+        # 5. Admin approves deletion -> permanently deleted
+        resp_approve = self.client.post(review_url, {'decision': 'approve', 'is_ajax': '1'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(resp_approve.status_code, 200)
         self.assertFalse(ContentItem.objects.filter(pk=self.free_downloadable.pk).exists())
+
+        # 6. Tutor who ALSO has admin role deletes immediately without waiting
+        tutor_admin = CustomUser.objects.create_user(
+            email='tutor_admin@example.com',
+            password='TestPassword123!',
+            is_tutor=True,
+            is_admin_role=True,
+        )
+        self.client.login(email='tutor_admin@example.com', password='TestPassword123!')
+        direct_del_url = reverse('content_hub:delete_resource', kwargs={'item_slug': self.free_view_only.slug})
+        resp_direct = self.client.post(direct_del_url, {'is_ajax': '1'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(resp_direct.status_code, 200)
+        self.assertTrue(resp_direct.json()['deleted'])
+        self.assertFalse(ContentItem.objects.filter(pk=self.free_view_only.pk).exists())
 
     def test_anonymous_user_can_view_free_content_without_login(self):
         self.client.logout()
@@ -1273,6 +1315,111 @@ class TestimonialsTestCase(TestCase):
         }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
         self.assertEqual(res_del.status_code, 200)
         self.assertFalse(Testimonial.objects.filter(id=t_id).exists())
+
+
+class UploadedItemsManagerTestCase(TestCase):
+    def setUp(self):
+        self.student = CustomUser.objects.create_user(
+            email='mgr_student@example.com',
+            password='Password123!',
+            is_student=True,
+        )
+        self.tutor = CustomUser.objects.create_user(
+            email='mgr_tutor@example.com',
+            password='Password123!',
+            is_tutor=True,
+            tutor_status='APPROVED',
+        )
+        self.admin = CustomUser.objects.create_user(
+            email='mgr_admin@example.com',
+            password='Password123!',
+            is_admin_role=True,
+            is_staff=True,
+        )
+        self.subject = Subject.objects.create(name='Mathematics', slug='mgr-maths')
+        self.pdf_item = ContentItem.objects.create(
+            title='Calculus PDF Notes',
+            slug='calculus-pdf-notes',
+            subject=self.subject,
+            grade='Grade 12',
+            curriculum='Caps',
+            content_type='PDF',
+            is_free=True,
+            is_visible=True,
+        )
+        self.quiz_item = ContentItem.objects.create(
+            title='Algebra Timed Quiz',
+            slug='algebra-timed-quiz',
+            subject=self.subject,
+            grade='Grade 11',
+            curriculum='IEB',
+            content_type='QUIZ',
+            is_free=True,
+            is_visible=True,
+        )
+
+    def test_student_forbidden_and_tutor_admin_manage_items(self):
+        manage_url = reverse('content_hub:manage_resources')
+
+        # Student blocked
+        self.client.login(email='mgr_student@example.com', password='Password123!')
+        self.assertEqual(self.client.get(manage_url).status_code, 403)
+        self.client.logout()
+
+        # Tutor can view list, grid, and filter by type
+        self.client.login(email='mgr_tutor@example.com', password='Password123!')
+        res_all = self.client.get(manage_url)
+        self.assertEqual(res_all.status_code, 200)
+        self.assertContains(res_all, 'Calculus PDF Notes')
+        self.assertContains(res_all, 'Algebra Timed Quiz')
+
+        res_quiz = self.client.get(f"{manage_url}?type=QUIZ&view=grid")
+        self.assertEqual(res_quiz.status_code, 200)
+        self.assertContains(res_quiz, 'Algebra Timed Quiz')
+        self.assertNotContains(res_quiz, 'Calculus PDF Notes')
+
+        # Hide PDF item via AJAX toggle
+        toggle_url = reverse('content_hub:toggle_resource_visibility', kwargs={'item_slug': self.pdf_item.slug})
+        res_hide = self.client.post(toggle_url, {'is_ajax': '1'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res_hide.status_code, 200)
+        self.assertFalse(res_hide.json()['is_visible'])
+
+        # Hidden item is excluded from public catalog
+        catalog_res = self.client.get(reverse('content_hub:catalog'))
+        self.assertNotContains(catalog_res, 'Calculus PDF Notes')
+        self.assertContains(catalog_res, 'Algebra Timed Quiz')
+
+        # Show PDF item again
+        res_show = self.client.post(toggle_url, {'is_ajax': '1'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertTrue(res_show.json()['is_visible'])
+        catalog_res = self.client.get(reverse('content_hub:catalog'))
+        self.assertContains(catalog_res, 'Calculus PDF Notes')
+
+        # Admin can edit and delete via AJAX
+        self.client.logout()
+        self.client.login(email='mgr_admin@example.com', password='Password123!')
+        edit_url = reverse('content_hub:edit_resource', kwargs={'item_slug': self.quiz_item.slug})
+        res_edit = self.client.post(edit_url, {
+            'title': 'Updated Algebra Quiz',
+            'subject': self.subject.id,
+            'grade': 'Grade 11',
+            'curriculum': 'IEB',
+            'content_type': 'QUIZ',
+            'category': 'Quiz',
+            'is_visible': 'on',
+            'is_free': 'on',
+            'coin_price': '0',
+            'cover_svg_name': 'caps-g12-maths.svg',
+            'description': 'Updated quiz description',
+        })
+        self.assertEqual(res_edit.status_code, 302)
+        self.quiz_item.refresh_from_db()
+        self.assertEqual(self.quiz_item.title, 'Updated Algebra Quiz')
+
+        del_url = reverse('content_hub:delete_resource', kwargs={'item_slug': self.quiz_item.slug})
+        res_del = self.client.post(del_url, {'is_ajax': '1'}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(res_del.status_code, 200)
+        self.assertFalse(ContentItem.objects.filter(slug=self.quiz_item.slug).exists())
 
 
 
